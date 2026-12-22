@@ -6,6 +6,7 @@ Un motor de turnos que sirve para cualquier negocio, y **SaludSync**, el sitio d
 
 - **Agenda y reservas** sin doble reserva, aunque dos personas toquen el mismo horario a la vez.
 - **Asistente por chat** que busca turnos y responde sobre coberturas y preparación. Propone; reservar y cancelar lo confirma siempre la persona con un botón.
+- **Lectura de órdenes médicas:** la IA transcribe la foto, reglas fijas marcan lo que falta y una persona aprueba o rechaza. Si la IA falla, los datos se cargan a mano.
 - **Lista de espera activa:** cuando alguien cancela, se avisa a varias personas y el turno es de la primera que confirma.
 - **Mensajería simulada:** los avisos se ven dentro de la app. Conectar un canal real es escribir una clase con un método.
 - **Panel del equipo** con turnos, lista de espera y uso de IA (latencia, tokens y errores).
@@ -25,6 +26,9 @@ flowchart LR
   Config["negocio.ts"] -.configura.-> Motor
   Motor --> BD[("PostgreSQL")]
   Motor --> Canal["Canal de mensajes (simulado)"]
+  API --> Ordenes["Órdenes médicas"]
+  Ordenes --> BD
+  Ordenes -->|"foto"| LLM
   Motor --> Asistente["Asistente"]
   Asistente -->|"solo lectura"| BD
   Asistente -->|"texto anonimizado"| LLM["Modelo de IA: nube u Ollama"]
@@ -45,14 +49,16 @@ npm run ejemplo:peluqueria
 
 Sin modelo configurado, el asistente funciona en **modo guiado**, por palabras clave. Para usar IA, copiar `apps/saludsync/.env.example` como `apps/saludsync/.env` y completar `IA_URL`, `IA_MODELO` e `IA_CLAVE`. Sirve cualquier servicio compatible con el formato de OpenAI, incluido Ollama.
 
+Para medir qué tan bien lee las órdenes el modelo elegido: `npm run evaluar`. Usa 20 órdenes inventadas y 5 imágenes con texto que intenta manipularlo, y deja el detalle en `apps/saludsync/evaluacion/resultados.json`.
+
 Los tests de concurrencia son más exigentes con un PostgreSQL real: `URL_DB_TEST=postgres://... npm test`. GitHub Actions los corre así.
 
 ## Seguridad
 
 | Riesgo | Medida | Dónde |
 | --- | --- | --- |
-| Inyección de prompts (OWASP LLM01) | El modelo solo tiene herramientas de lectura, limitadas a la persona de la sesión. Sus argumentos se validan con Zod. | `motor/src/ia/asistente.ts` |
-| Datos personales hacia terceros | Se quitan nombre, documento, teléfono y correo antes de llamar al modelo. Lo que la persona cuente en texto libre sí se envía. | `motor/src/ia/privacidad.ts` |
+| Inyección de prompts (OWASP LLM01) | El modelo solo tiene herramientas de lectura, limitadas a la persona de la sesión. Sus argumentos se validan con Zod. Al leer órdenes solo puede completar campos fijos, y aprueba una persona. | `motor/src/ia/asistente.ts`, `saludsync/servidor/ordenes.ts` |
+| Datos personales hacia terceros | Se quitan nombre, documento, teléfono y correo antes de llamar al modelo. Lo que la persona cuente en texto libre sí se envía, y la foto de una orden va completa: por eso solo se usan órdenes inventadas. Las fotos se borran a los 7 días. | `motor/src/ia/privacidad.ts` |
 | Abuso y gasto (OWASP API4) | Límites por IP y por persona, tope diario de tokens y corte ante errores repetidos. | `motor/src/limites.ts`, `ia/registro.ts` |
 | Claves expuestas | Solo en variables de entorno; `.env` está excluido de Git. | `.gitignore`, `.env.example` |
 | Acceso a turnos ajenos (OWASP API1) | Cada consulta filtra por la sesión. Un turno ajeno responde igual que uno inexistente. | `motor/src/reservas.ts` |

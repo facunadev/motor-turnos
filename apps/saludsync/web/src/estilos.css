@@ -68,7 +68,7 @@ button:disabled { opacity: 0.55; cursor: default; }
 .ingreso-form form { display: grid; gap: 1rem; }
 .ingreso-form h2, .ingreso-form .aviso { margin: 0; }
 label { display: grid; gap: 0.3rem; font-weight: 600; }
-input, textarea { font: inherit; color: inherit; padding: 0.65rem 0.8rem; border: 1px solid #8fa3b5; border-radius: 8px; background: #fff; width: 100%; }
+input, textarea, select { font: inherit; color: inherit; padding: 0.65rem 0.8rem; border: 1px solid #8fa3b5; border-radius: 8px; background: #fff; width: 100%; }
 .cuentas { display: grid; gap: 0.5rem; margin-top: 0.75rem; }
 .cuentas button { width: 100%; text-align: left; display: grid; font-weight: 400; }
 
@@ -149,6 +149,27 @@ caption { text-align: left; padding: 0.7rem 0.9rem; color: var(--suave); }
 th, td { text-align: left; padding: 0.55rem 0.9rem; border-top: 1px solid var(--linea); white-space: nowrap; }
 thead tr:first-child th { border-top: 0; color: var(--suave); font-weight: 600; }
 
+/* Órdenes */
+.archivo { cursor: pointer; position: relative; }
+.archivo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.archivo:focus-within { outline: 3px solid #5ec2ff; outline-offset: 2px; }
+.vista-previa { display: grid; gap: 0.75rem; }
+.vista-previa img { max-height: 320px; max-width: 100%; justify-self: start; border: 1px solid var(--linea); border-radius: 8px; }
+.orden { display: grid; gap: 0.4rem; background: #fff; border: 1px solid var(--linea); border-radius: var(--radio); padding: 0.9rem 1rem; }
+.titulo-orden { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.etiqueta.aprobada { background: var(--verde-fondo); color: var(--verde); }
+.etiqueta.rechazada { background: var(--rojo-fondo); color: var(--rojo); }
+.puntos { list-style: disc; padding-left: 1.25rem; }
+.alertas { background: var(--aviso-fondo); color: #6b3500; padding: 0.6rem 1rem 0.6rem 2rem; border-radius: var(--radio); }
+.revision { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; margin-top: 1rem; padding: 1rem; background: #fff; border: 1px solid var(--linea); border-radius: var(--radio); align-items: start; }
+.revision img { width: 100%; border: 1px solid var(--linea); border-radius: 8px; display: block; }
+.revision-datos { display: grid; gap: 0.8rem; }
+.revision-datos .aviso { margin: 0; }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.casillas { gap: 0.25rem 1.25rem; }
+.casillas label { display: flex; align-items: center; gap: 0.5rem; font-weight: 500; min-height: 36px; }
+.casillas input { width: 20px; height: 20px; }
+
 @media (max-width: 900px) {
   .paciente { grid-template-columns: minmax(0, 1fr); }
   .chat { grid-column: 1; grid-row: 2; border-left: 0; }
@@ -161,4 +182,7 @@ thead tr:first-child th { border-top: 0; color: var(--suave); font-weight: 600; 
 @media (max-width: 560px) {
   .tarjeta { grid-template-columns: auto 1fr; }
   .tarjeta .acciones { grid-column: 1 / -1; }
+  .revision { grid-template-columns: 1fr; }
+  .pestanas { gap: 0; padding: 0; overflow-x: auto; }
+  .pestanas button { padding: 0.5rem 0.7rem; }
 }

@@ -1,20 +1,21 @@
 import { useState } from 'react';
+import { RevisarOrdenes } from './RevisarOrdenes.tsx';
 import { api, type TurnoEquipo } from './api.ts';
 import { Aviso, cuando, DatosTurno, Fecha, NOMBRE_FRANJA, useDatos } from './comun.tsx';
 
 const ORIGEN: Record<string, string> = { web: 'Agenda', asistente: 'Asistente', lista_espera: 'Lista de espera' };
 
 export function Equipo() {
-  const [vista, setVista] = useState<'agenda' | 'espera' | 'ia'>('agenda');
+  const [vista, setVista] = useState<'agenda' | 'ordenes' | 'espera' | 'ia'>('agenda');
   return (
     <div className="equipo">
       <nav className="pestanas" aria-label="Secciones">
-        {([['agenda', 'Turnos'], ['espera', 'Lista de espera'], ['ia', 'Uso de IA']] as const).map(([v, t]) => (
+        {([['agenda', 'Turnos'], ['ordenes', 'Órdenes'], ['espera', 'Lista de espera'], ['ia', 'Uso de IA']] as const).map(([v, t]) => (
           <button key={v} aria-current={vista === v ? 'page' : undefined} onClick={() => setVista(v)}>{t}</button>
         ))}
       </nav>
       <main className="principal-col">
-        {vista === 'agenda' ? <Turnos /> : vista === 'espera' ? <Espera /> : <UsoIA />}
+        {vista === 'agenda' ? <Turnos /> : vista === 'ordenes' ? <RevisarOrdenes /> : vista === 'espera' ? <Espera /> : <UsoIA />}
       </main>
     </div>
   );

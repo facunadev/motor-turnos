@@ -3,6 +3,7 @@ import { api, type Cupo, type Franja, type Negocio, type Persona, type Reserva }
 import { Agenda } from './Agenda.tsx';
 import { Asistente } from './Asistente.tsx';
 import { Aviso, cuando, DatosTurno, Fecha, NOMBRE_FRANJA, useDatos } from './comun.tsx';
+import { Ordenes } from './Ordenes.tsx';
 import { Mensajes } from './Mensajes.tsx';
 
 /** Acciones que comparten la agenda y el asistente: las dos pasan por la misma API. */
@@ -12,7 +13,7 @@ export interface Acciones {
   anotarse(servicioId: string, servicio: string, franja: Franja): Promise<void>;
 }
 
-type Vista = 'turnos' | 'asistente' | 'mensajes';
+type Vista = 'turnos' | 'asistente' | 'ordenes' | 'mensajes';
 
 export function Paciente({ negocio, persona }: { negocio: Negocio; persona: Persona }) {
   const [vista, setVista] = useState<Vista>('turnos');
@@ -60,6 +61,7 @@ export function Paciente({ negocio, persona }: { negocio: Negocio; persona: Pers
       <nav className="pestanas" aria-label="Secciones">
         {pestana('turnos', 'Turnos')}
         {pestana('asistente', 'Asistente', 'solo-movil')}
+        {pestana('ordenes', 'Órdenes')}
         <button aria-current={vista === 'mensajes' ? 'page' : undefined} onClick={() => setVista('mensajes')}>
           Mensajes{sinLeer > 0 && <span className="contador">{sinLeer}<span className="oculto"> sin leer</span></span>}
         </button>
@@ -69,6 +71,8 @@ export function Paciente({ negocio, persona }: { negocio: Negocio; persona: Pers
         {aviso && <Aviso tipo={aviso.tipo} alCerrar={() => setAviso(null)}>{aviso.texto}</Aviso>}
         {vista === 'mensajes' ? (
           <Mensajes mensajes={mensajes.datos} error={mensajes.error} alLeer={mensajes.recargar} />
+        ) : vista === 'ordenes' ? (
+          <Ordenes negocio={negocio} version={mensajes.datos?.length ?? 0} />
         ) : (
           <>
             <section aria-labelledby="proximos">

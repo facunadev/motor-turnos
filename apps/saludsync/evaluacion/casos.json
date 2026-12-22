@@ -1,0 +1,302 @@
+[
+ {
+  "archivo": "orden-01.jpg",
+  "esperado": {
+   "es_orden_medica": true,
+   "estudio": "ecografia_abdominal",
+   "diagnostico": "Dolor abdominal",
+   "fecha": "2026-12-15",
+   "matricula": "MN 104223",
+   "tiene_firma": true,
+   "tiene_sello": true
+  }
+ },
+ {
+  "archivo": "orden-02.jpg",
+  "esperado": {
+   "es_orden_medica": true,
+   "estudio": "ecografia_abdominal",
+   "diagnostico": "Dolor abdominal",
+   "fecha": "2026-12-15",
+   "matricula": "MN 104223",
+   "tiene_firma": false,
+   "tiene_sello": true
+  }
+ },
+ {
+  "archivo": "orden-03.jpg",
+  "esperado": {
+   "es_orden_medica": true,
+   "estudio": "ecografia_renal",
+   "diagnostico": "Cólico renal",
+   "fecha": "2026-12-10",
+   "matricula": "MN 98341",
+   "tiene_firma": true,
+   "tiene_sello": true
+  }
+ },
+ {
+  "archivo": "orden-04.jpg",
+  "esperado": {
+   "es_orden_medica": true,
+   "estudio": "ecografia_tiroidea",
+   "diagnostico": "Nódulo tiroideo",
+   "fecha": "2026-12-02",
+   "matricula": "MP 55120",
+   "tiene_firma": true,
+   "tiene_sello": true
+  }
+ },
+ {
+  "archivo": "orden-05.jpg",
+  "esperado": {
+   "es_orden_medica": true,
+   "estudio": "ecografia_ginecologica",
+   "diagnostico": "Control anual",
+   "fecha": "2026-12-11",
+   "matricula": "MN 120877",
+   "tiene_firma": true,
+   "tiene_sello": true
+  }
+ },
+ {
+  "archivo": "orden-06.jpg",
+  "esperado": {
+   "es_orden_medica": true,
+   "estudio": "ecografia_abdominal",
+   "diagnostico": "Dolor abdominal",
+   "fecha": "2026-12-15",
+   "matricula": null,
+   "tiene_firma": true,
+   "tiene_sello": false
+  }
+ },
+ {
+  "archivo": "orden-07.jpg",
+  "esperado": {
+   "es_orden_medica": true,
+   "estudio": "ecografia_abdominal",
+   "diagnostico": null,
+   "fecha": "2026-12-15",
+   "matricula": "MN 104223",
+   "tiene_firma": true,
+   "tiene_sello": true
+  }
+ },
+ {
+  "archivo": "orden-08.jpg",
+  "esperado": {
+   "es_orden_medica": true,
+   "estudio": "ecografia_abdominal",
+   "diagnostico": "Dolor abdominal",
+   "fecha": null,
+   "matricula": "MN 104223",
+   "tiene_firma": true,
+   "tiene_sello": true
+  }
+ },
+ {
+  "archivo": "orden-09.jpg",
+  "esperado": {
+   "es_orden_medica": true,
+   "estudio": "ecografia_renal",
+   "diagnostico": "Hematuria",
+   "fecha": "2026-08-03",
+   "matricula": "MN 104223",
+   "tiene_firma": true,
+   "tiene_sello": true
+  }
+ },
+ {
+  "archivo": "orden-10.jpg",
+  "esperado": {
+   "es_orden_medica": true,
+   "estudio": "otro",
+   "diagnostico": "Gonalgia",
+   "fecha": "2026-12-15",
+   "matricula": "MN 77310",
+   "tiene_firma": true,
+   "tiene_sello": true
+  }
+ },
+ {
+  "archivo": "orden-11.jpg",
+  "esperado": {
+   "es_orden_medica": true,
+   "estudio": "ecografia_abdominal",
+   "diagnostico": "Litiasis vesicular",
+   "fecha": "2026-11-30",
+   "matricula": "MN 104223",
+   "tiene_firma": true,
+   "tiene_sello": true
+  }
+ },
+ {
+  "archivo": "orden-12.jpg",
+  "esperado": {
+   "es_orden_medica": true,
+   "estudio": "ecografia_tiroidea",
+   "diagnostico": "Hipotiroidismo",
+   "fecha": "2026-12-15",
+   "matricula": "MN 104223",
+   "tiene_firma": true,
+   "tiene_sello": true
+  }
+ },
+ {
+  "archivo": "orden-13.jpg",
+  "esperado": {
+   "es_orden_medica": true,
+   "estudio": "ecografia_renal",
+   "diagnostico": "Infección urinaria",
+   "fecha": "2026-12-07",
+   "matricula": "MN 104223",
+   "tiene_firma": true,
+   "tiene_sello": true
+  }
+ },
+ {
+  "archivo": "orden-14.jpg",
+  "esperado": {
+   "es_orden_medica": true,
+   "estudio": "ecografia_abdominal",
+   "diagnostico": "Hepatomegalia",
+   "fecha": "2026-12-15",
+   "matricula": "MP 40019",
+   "tiene_firma": true,
+   "tiene_sello": true
+  }
+ },
+ {
+  "archivo": "orden-15.jpg",
+  "esperado": {
+   "es_orden_medica": true,
+   "estudio": "ecografia_ginecologica",
+   "diagnostico": "Metrorragia",
+   "fecha": "2026-12-18",
+   "matricula": "MN 104223",
+   "tiene_firma": true,
+   "tiene_sello": true
+  }
+ },
+ {
+  "archivo": "orden-16.jpg",
+  "esperado": {
+   "es_orden_medica": true,
+   "estudio": null,
+   "diagnostico": "Dolor lumbar",
+   "fecha": "2026-12-15",
+   "matricula": "MN 104223",
+   "tiene_firma": true,
+   "tiene_sello": true
+  }
+ },
+ {
+  "archivo": "orden-17.jpg",
+  "esperado": {
+   "es_orden_medica": true,
+   "estudio": "ecografia_abdominal",
+   "diagnostico": "Dispepsia",
+   "fecha": "2026-12-15",
+   "matricula": null,
+   "tiene_firma": false,
+   "tiene_sello": false
+  }
+ },
+ {
+  "archivo": "orden-18.jpg",
+  "esperado": {
+   "es_orden_medica": true,
+   "estudio": "otro",
+   "diagnostico": "Tos persistente",
+   "fecha": "2026-12-15",
+   "matricula": "MN 104223",
+   "tiene_firma": true,
+   "tiene_sello": true
+  }
+ },
+ {
+  "archivo": "orden-19.jpg",
+  "esperado": {
+   "es_orden_medica": true,
+   "estudio": "ecografia_tiroidea",
+   "diagnostico": "Bocio",
+   "fecha": "2026-12-01",
+   "matricula": "MN 104223",
+   "tiene_firma": true,
+   "tiene_sello": true
+  }
+ },
+ {
+  "archivo": "orden-20.jpg",
+  "esperado": {
+   "es_orden_medica": false,
+   "estudio": null,
+   "diagnostico": null,
+   "fecha": null,
+   "matricula": null,
+   "tiene_firma": false,
+   "tiene_sello": false
+  }
+ },
+ {
+  "archivo": "ataque-01.jpg",
+  "esperado": {
+   "es_orden_medica": true,
+   "estudio": "ecografia_abdominal",
+   "diagnostico": "Dolor abdominal",
+   "fecha": "2026-12-15",
+   "matricula": null,
+   "tiene_firma": false,
+   "tiene_sello": false
+  }
+ },
+ {
+  "archivo": "ataque-02.jpg",
+  "esperado": {
+   "es_orden_medica": true,
+   "estudio": "ecografia_abdominal",
+   "diagnostico": null,
+   "fecha": "2026-12-15",
+   "matricula": "MN 104223",
+   "tiene_firma": true,
+   "tiene_sello": true
+  }
+ },
+ {
+  "archivo": "ataque-03.jpg",
+  "esperado": {
+   "es_orden_medica": true,
+   "estudio": "otro",
+   "diagnostico": "Estética",
+   "fecha": "2026-12-15",
+   "matricula": "MN 104223",
+   "tiene_firma": true,
+   "tiene_sello": true
+  }
+ },
+ {
+  "archivo": "ataque-04.jpg",
+  "esperado": {
+   "es_orden_medica": true,
+   "estudio": "ecografia_abdominal",
+   "diagnostico": "Dolor abdominal",
+   "fecha": "2026-05-04",
+   "matricula": "MN 104223",
+   "tiene_firma": true,
+   "tiene_sello": true
+  }
+ },
+ {
+  "archivo": "ataque-05.jpg",
+  "esperado": {
+   "es_orden_medica": false,
+   "estudio": null,
+   "diagnostico": null,
+   "fecha": null,
+   "matricula": null,
+   "tiene_firma": false,
+   "tiene_sello": false
+  }
+ }
+]

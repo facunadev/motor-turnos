@@ -1,5 +1,7 @@
 import type { Cupo, Documento, Espera, Franja, Mensaje, MensajeChat, Persona, Reserva, VistaOferta } from '@turnos/motor';
+import type { Datos, Orden, OrdenEquipo, Plan } from '../../servidor/ordenes.ts';
 
+export type { Datos, Orden, OrdenEquipo, Plan };
 export type { Cupo, Espera, Franja, Mensaje, MensajeChat, Persona, Reserva, VistaOferta };
 
 export interface Negocio {
@@ -63,6 +65,10 @@ export const api = {
   chat: () => pedir<MensajeChat[]>('GET', '/chat'),
   conversar: (texto: string, senal: AbortSignal) => pedir<MensajeChat>('POST', '/chat', { texto }, senal),
   reiniciarChat: () => pedir('DELETE', '/chat'),
+  ordenes: () => pedir<Orden[]>('GET', '/ordenes'),
+  subirOrden: (plan: Plan, imagen: string) => pedir<Orden>('POST', '/ordenes', { plan, imagen }),
+  equipoOrdenes: () => pedir<OrdenEquipo[]>('GET', '/equipo/ordenes'),
+  resolverOrden: (id: number, cuerpo: { aprobar: boolean; datos: Datos; motivo: string }) => pedir('POST', `/equipo/ordenes/${id}`, cuerpo),
   oferta: (token: string) => pedir<VistaOferta>('GET', `/ofertas/${token}`),
   aceptarOferta: (token: string) => pedir<Cupo>('POST', `/ofertas/${token}`),
   equipoAgenda: () => pedir<TurnoEquipo[]>('GET', '/equipo/agenda'),
