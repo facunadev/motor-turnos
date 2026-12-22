@@ -1,0 +1,25 @@
+{
+  "name": "motor-turnos",
+  "private": true,
+  "type": "module",
+  "description": "Motor de turnos con IA reutilizable y SaludSync, su primera aplicación",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "npm run dev -w @turnos/saludsync",
+    "build": "npm run build -w @turnos/saludsync",
+    "test": "node --test \"packages/**/*.test.ts\" \"apps/**/*.test.ts\"",
+    "tipos": "tsc --noEmit -p .",
+    "ejemplo:peluqueria": "node ejemplos/peluqueria.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "typescript": "^7.1.2"
+  }
+}
