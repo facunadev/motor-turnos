@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
-import { recuperar, similitud } from '@turnos/motor';
+import { prepararTexto, recuperar, similitud } from '@turnos/motor';
 import type { ProveedorEmbeddings } from '@turnos/motor';
 import { cancha, escenario } from './ayuda.ts';
 
@@ -40,6 +40,12 @@ it('encuentra por significado, indexa una sola vez y si falla sigue por palabras
     f.caer();
     assert.deepEqual(await ids('llueve'), ['lluvia']);
   } finally { await e.db.cerrar(); }
+});
+
+it('agrega la marca que espera cada modelo', () => {
+  assert.equal(prepararTexto('nomic-embed-text:latest', 'consulta', 'hola'), 'search_query: hola');
+  assert.equal(prepararTexto('nomic-embed-text:latest', 'documento', 'hola'), 'search_document: hola');
+  assert.equal(prepararTexto('otro', 'consulta', 'hola'), 'hola');
 });
 
 it('similitud', () => {

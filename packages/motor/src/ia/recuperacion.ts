@@ -20,6 +20,16 @@ const K = 60;
 /** Vectores ya leídos o calculados por este proceso. */
 const memoria = new Map<string, number[]>();
 
+/**
+ * Varios modelos se entrenaron con una marca que distingue la pregunta del texto
+ * donde se busca, y sin ella encuentran peor.
+ */
+export function prepararTexto(modelo: string, tipo: 'consulta' | 'documento', texto: string): string {
+  if (/nomic-embed/i.test(modelo)) return `${tipo === 'consulta' ? 'search_query' : 'search_document'}: ${texto}`;
+  if (/embeddinggemma|gemini-embedding-2/i.test(modelo)) return tipo === 'consulta' ? `task: search result | query: ${texto}` : `title: none | text: ${texto}`;
+  return texto;
+}
+
 /** Coseno del ángulo entre dos vectores: 1 es la misma dirección, 0 es sin relación. */
 export function similitud(a: number[], b: number[]): number {
   if (a.length !== b.length) throw new Error('Los vectores son de modelos distintos');
@@ -35,7 +45,7 @@ export function similitud(a: number[], b: number[]): number {
 /** Devuelve el vector de cada documento y calcula solo los que faltan o cambiaron. */
 async function vectoresDe(ctx: Contexto, embeddings: ProveedorEmbeddings, limites: LimitesIA): Promise<Map<string, number[]>> {
   const docs = ctx.config.conocimiento.map((d) => {
-    const texto = `${d.titulo}\n${d.texto}`;
+    const texto = prepararTexto(embeddings.modelo, 'documento', `${d.titulo}\n${d.texto}`);
     const huella = createHash('sha256').update(texto).digest('hex');
     return { id: d.id, texto, huella, clave: `${embeddings.modelo}:${huella}` };
   });
@@ -65,7 +75,7 @@ export async function ordenarPorSignificado(
   ctx: Contexto, embeddings: ProveedorEmbeddings, consulta: string, limites: LimitesIA = LIMITES_IA,
 ): Promise<{ documento: Documento; parecido: number }[]> {
   const vectores = await vectoresDe(ctx, embeddings, limites);
-  const [v] = await llamarEmbeddings(ctx, embeddings, limites, 'buscar_textos', [consulta]);
+  const [v] = await llamarEmbeddings(ctx, embeddings, limites, 'buscar_textos', [prepararTexto(embeddings.modelo, 'consulta', consulta)]);
   return ctx.config.conocimiento
     .map((documento) => ({ documento, parecido: similitud(v!, vectores.get(documento.id)!) }))
     .sort((a, b) => b.parecido - a.parecido);
