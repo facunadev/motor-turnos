@@ -14,7 +14,7 @@ const carpeta = fileURLToPath(new URL('../.datos/', import.meta.url));
 mkdirSync(carpeta, { recursive: true });
 const { DATABASE_URL, PORT = '3001', URL_BASE = 'http://localhost:5173' } = process.env;
 const db = DATABASE_URL ? crearDbPostgres(DATABASE_URL) : await crearDbLocal(`${carpeta}pg`);
-const ctx = crearContexto(db, process.env.SECRETO ?? 'solo-para-desarrollo', URL_BASE);
+const ctx = crearContexto(db, process.env.SECRETO || 'solo-para-desarrollo', URL_BASE);
 await preparar(ctx);
 
 const { ia, vision } = opcionesDesdeEntorno();
