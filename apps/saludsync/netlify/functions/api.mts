@@ -1,7 +1,7 @@
 import type { Config, Context } from '@netlify/functions';
 import { crearDbPostgres } from '@turnos/motor';
 import { crearApp } from '../../servidor/app.ts';
-import { crearContexto, preparar, proveedorDesdeEntorno } from '../../servidor/arranque.ts';
+import { crearContexto, preparar, proveedoresDesdeEntorno } from '../../servidor/arranque.ts';
 
 function exigir(nombre: string): string {
   const v = process.env[nombre];
@@ -12,9 +12,11 @@ function exigir(nombre: string): string {
 // Se crea una vez por instancia y se reutiliza entre pedidos.
 const db = crearDbPostgres(exigir('DATABASE_URL'), { max: 3, ssl: { rejectUnauthorized: true, ca: process.env.DATABASE_CA } });
 const ctx = crearContexto(db, exigir('SECRETO'), process.env.URL ?? '');
+const { chat, vision } = proveedoresDesdeEntorno();
 const app = crearApp({
   ctx,
-  ia: { proveedor: proveedorDesdeEntorno() },
+  ia: { proveedor: chat },
+  vision: { proveedor: vision },
   produccion: true,
   ip: (c) => (c.env as { ip?: string }).ip ?? 'desconocida',
 });

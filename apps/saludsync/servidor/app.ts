@@ -10,11 +10,14 @@ import {
   type Contexto, type OpcionesAsistente, type Persona,
 } from '@turnos/motor';
 import { CUENTAS_DEMO } from './demo.ts';
+import { crearOrden, Datos, imagenDeOrden, MAX_IMAGEN, misOrdenes, ordenesPendientes, PLANES, resolverOrden } from './ordenes.ts';
 import { panelAgenda, panelEspera, panelIA } from './panel.ts';
 
 export interface OpcionesApp {
   ctx: Contexto;
   ia: OpcionesAsistente;
+  /** Modelo que lee las fotos de las órdenes. */
+  vision: OpcionesAsistente;
   /** Cada plataforma informa la IP a su manera. */
   ip: (c: Context) => string;
   produccion: boolean;
@@ -29,16 +32,20 @@ const Ingreso = z.object({ documento: z.string().regex(/^\d{6,10}$/), pin: z.str
 const Cupos = z.object({ servicio: z.string().max(50), franja: franja.optional() });
 const NuevaReserva = z.object({ cupoId: id, origen: z.enum(['web', 'asistente']).default('web') });
 const NuevaEspera = z.object({ servicioId: z.string().max(50), franja: franja.default('cualquiera') });
+const NuevaOrden = z.object({ plan: z.enum(PLANES), imagen: z.base64() });
+const Resolucion = z.object({ aprobar: z.boolean(), datos: Datos, motivo: z.string().trim().max(300).default('') });
 const Texto = z.object({ texto: z.string().max(2000) });
 
-export function crearApp({ ctx, ia, ip, produccion }: OpcionesApp) {
+export function crearApp({ ctx, ia, vision, ip, produccion }: OpcionesApp) {
   const app = new Hono<{ Variables: { persona: Persona } }>().basePath('/api');
 
   // En los límites se guarda un código derivado de la IP, no la IP.
   const claveIp = (c: Context) => `ip:${createHmac('sha256', ctx.secreto).update(ip(c)).digest('hex').slice(0, 24)}`;
 
   app.use(secureHeaders());
-  app.use(bodyLimit({ maxSize: 20_000, onError: (c) => c.json({ error: 'El pedido es demasiado grande.' }, 413) }));
+  const limiteCuerpo = (maxSize: number) => bodyLimit({ maxSize, onError: (c) => c.json({ error: 'El pedido es demasiado grande.', codigo: 'muy_grande' }, 413) });
+  const [chico, conImagen] = [limiteCuerpo(20_000), limiteCuerpo(Math.ceil(MAX_IMAGEN * 1.4))];
+  app.use((c, siguiente) => (c.req.path === '/api/ordenes' ? conImagen : chico)(c, siguiente));
 
   app.use(async (c, siguiente) => {
     const inicio = performance.now();
@@ -171,6 +178,19 @@ export function crearApp({ ctx, ia, ip, produccion }: OpcionesApp) {
     return c.json({ ok: true });
   });
 
+  app.get('/ordenes', async (c) => c.json(await misOrdenes(ctx, c.get('persona').id)));
+  app.post('/ordenes', async (c) => {
+    soloPacientes(c.get('persona'));
+    await limitar(ctx, `orden:${c.get('persona').id}`, 10, 3600);
+    await limitar(ctx, `orden:${claveIp(c)}`, 20, 3600);
+    const d = NuevaOrden.parse(await c.req.json());
+    return c.json(await crearOrden(ctx, vision, c.get('persona').id, d.plan, Buffer.from(d.imagen, 'base64')), 201);
+  });
+  app.get('/ordenes/:id/imagen', async (c) => {
+    const { imagen, tipo } = await imagenDeOrden(ctx, id.parse(c.req.param('id')), c.get('persona'));
+    return c.body(new Uint8Array(imagen), 200, { 'content-type': tipo, 'cache-control': 'private, no-store' });
+  });
+
   // --- Equipo ---
   app.use('/equipo/*', async (c, siguiente) => {
     if (c.get('persona').rol !== 'equipo') throw new ErrorTurnos('sin_permiso', 'Esta sección es solo para el equipo.', 403);
@@ -178,6 +198,12 @@ export function crearApp({ ctx, ia, ip, produccion }: OpcionesApp) {
   });
   app.get('/equipo/agenda', async (c) => c.json(await panelAgenda(ctx)));
   app.get('/equipo/espera', async (c) => c.json(await panelEspera(ctx)));
+  app.get('/equipo/ordenes', async (c) => c.json(await ordenesPendientes(ctx)));
+  app.post('/equipo/ordenes/:id', async (c) => {
+    const d = Resolucion.parse(await c.req.json());
+    await resolverOrden(ctx, id.parse(c.req.param('id')), d);
+    return c.json({ ok: true });
+  });
   app.get('/equipo/ia', async (c) => c.json(await panelIA(ctx)));
 
   return app;

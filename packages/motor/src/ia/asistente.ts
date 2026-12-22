@@ -155,9 +155,9 @@ async function responderConIA(
   const limite = Date.now() + limites.esperaMs * 2;
 
   for (let vuelta = 0; vuelta < MAX_VUELTAS && Date.now() < limite; vuelta++) {
-    const { mensaje } = await llamarIA(ctx, proveedor, limites, 'asistente', mensajes, definiciones);
+    const { mensaje } = await llamarIA(ctx, proveedor, limites, 'asistente', { mensajes, herramientas: definiciones });
     if (!mensaje.tool_calls?.length) {
-      const final = mensaje.content?.trim();
+      const final = (typeof mensaje.content === 'string' ? mensaje.content : '').trim();
       if (!final) break;
       return { texto: corregirPromesas(final), tarjetas: [...tarjetas.values()] };
     }

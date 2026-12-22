@@ -16,3 +16,4 @@ export * from './ia/registro.ts';
 export * from './ia/privacidad.ts';
 export * from './ia/conocimiento.ts';
 export * from './ia/asistente.ts';
+export * from './ia/extraccion.ts';

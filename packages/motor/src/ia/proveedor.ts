@@ -1,8 +1,17 @@
 export interface MensajeIA {
   role: 'system' | 'user' | 'assistant' | 'tool';
-  content: string | null;
+  content: string | ParteIA[] | null;
   tool_calls?: LlamadaIA[];
   tool_call_id?: string;
+}
+
+export type ParteIA = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } };
+
+export interface PedidoIA {
+  mensajes: MensajeIA[];
+  herramientas?: HerramientaIA[];
+  /** JSON Schema que tiene que cumplir la respuesta. */
+  esquema?: object;
 }
 
 export interface LlamadaIA {
@@ -24,7 +33,7 @@ export interface RespuestaIA {
 
 export interface ProveedorIA {
   modelo: string;
-  completar(mensajes: MensajeIA[], herramientas: HerramientaIA[], senal: AbortSignal): Promise<RespuestaIA>;
+  completar(pedido: PedidoIA, senal: AbortSignal): Promise<RespuestaIA>;
 }
 
 /**
@@ -35,7 +44,7 @@ export function crearProveedor(opciones: { url: string; modelo: string; clave?: 
   const destino = `${opciones.url.replace(/\/+$/, '')}/chat/completions`;
   return {
     modelo: opciones.modelo,
-    async completar(mensajes, herramientas, senal) {
+    async completar({ mensajes, herramientas, esquema }, senal) {
       const r = await fetch(destino, {
         method: 'POST',
         signal: senal,
@@ -46,7 +55,8 @@ export function crearProveedor(opciones: { url: string; modelo: string; clave?: 
         body: JSON.stringify({
           model: opciones.modelo,
           messages: mensajes,
-          ...(herramientas.length > 0 ? { tools: herramientas } : {}),
+          ...(herramientas?.length ? { tools: herramientas } : {}),
+          ...(esquema ? { response_format: { type: 'json_schema', json_schema: { name: 'respuesta', schema: esquema, strict: true } } } : {}),
         }),
       });
       if (!r.ok) throw new Error(`HTTP ${r.status}: ${(await r.text()).slice(0, 300)}`);

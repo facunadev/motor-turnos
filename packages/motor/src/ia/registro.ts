@@ -1,5 +1,5 @@
 import type { Contexto } from '../contexto.ts';
-import type { HerramientaIA, MensajeIA, ProveedorIA, RespuestaIA } from './proveedor.ts';
+import type { PedidoIA, ProveedorIA, RespuestaIA } from './proveedor.ts';
 
 export interface LimitesIA {
   /** Tiempo máximo de cada llamada. */
@@ -16,8 +16,7 @@ export class IANoDisponible extends Error {}
 
 /** Única puerta de salida hacia el modelo: controla el gasto, corta si falla y mide todo. */
 export async function llamarIA(
-  ctx: Contexto, proveedor: ProveedorIA, limites: LimitesIA, operacion: string,
-  mensajes: MensajeIA[], herramientas: HerramientaIA[] = [],
+  ctx: Contexto, proveedor: ProveedorIA, limites: LimitesIA, operacion: string, pedido: PedidoIA,
 ): Promise<RespuestaIA> {
   const [uso] = await ctx.db.consultar<{ tokens: number; errores: number }>(
     `select coalesce(sum(tokens_entrada + tokens_salida), 0)::int as tokens,
@@ -30,7 +29,7 @@ export async function llamarIA(
 
   const inicio = performance.now();
   try {
-    const r = await proveedor.completar(mensajes, herramientas, AbortSignal.timeout(limites.esperaMs));
+    const r = await proveedor.completar(pedido, AbortSignal.timeout(limites.esperaMs));
     await registrar('ok', r.tokensEntrada, r.tokensSalida, r.mensaje.tool_calls?.map((t) => t.function.name).join(', ') || null);
     return r;
   } catch (e) {

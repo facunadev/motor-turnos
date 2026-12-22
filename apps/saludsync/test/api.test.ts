@@ -1,10 +1,16 @@
 import assert from 'node:assert/strict';
 import { after, before, it } from 'node:test';
-import { crearDbLocal, type Contexto } from '@turnos/motor';
+import { crearDbLocal, type Contexto, type ProveedorIA } from '@turnos/motor';
 import { crearApp } from '../servidor/app.ts';
+import { revisar } from '../servidor/ordenes.ts';
 import { crearContexto, preparar } from '../servidor/arranque.ts';
 
 let ctx: Contexto;
+let respuesta = '';
+const modelo: ProveedorIA = {
+  modelo: 'falso',
+  completar: async () => ({ mensaje: { role: 'assistant', content: respuesta }, tokensEntrada: 1, tokensSalida: 1 }),
+};
 let app: ReturnType<typeof crearApp>;
 
 before(async () => {
@@ -12,7 +18,7 @@ before(async () => {
   // Lunes a las 08:00: siempre hay turnos a más de 24 horas.
   ctx.ahora = () => new Date('2027-01-04T11:00:00Z');
   await preparar(ctx);
-  app = crearApp({ ctx, ia: { proveedor: null }, ip: () => '10.0.0.1', produccion: true });
+  app = crearApp({ ctx, ia: { proveedor: null }, vision: { proveedor: modelo }, ip: () => '10.0.0.1', produccion: true });
 });
 after(() => ctx.db.cerrar());
 
@@ -83,4 +89,50 @@ it('el asistente contesta emergencias con texto fijo y corta el abuso', async ()
   let estado = 0;
   for (let i = 0; i < 15; i++) estado = (await pedir('POST', '/chat', { cookie, cuerpo: { texto: 'hola' } })).estado;
   assert.equal(estado, 429);
+});
+
+const BUENA = {
+  es_orden_medica: true, estudio: 'ecografia_abdominal' as const, diagnostico: 'Dolor abdominal', fecha: '2026-12-20',
+  matricula: 'MN 12345', tiene_firma: true, tiene_sello: true,
+};
+const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString('base64');
+
+it('las reglas de la orden dan siempre el mismo resultado', () => {
+  const textos = (d: object) => revisar({ ...BUENA, ...d }, '2027-01-04').map((a) => a.texto);
+  assert.deepEqual(textos({}), []);
+  assert.deepEqual(textos({ fecha: '2026-11-05' }), []); // justo 60 días
+  assert.deepEqual(textos({ fecha: '2026-11-04' }), ['Se emitió hace más de 60 días.']);
+  assert.deepEqual(textos({ fecha: '2027-01-05' }), ['La fecha es posterior a hoy.']);
+  assert.deepEqual(textos({ tiene_firma: false, diagnostico: ' ' }), ['Falta el diagnóstico.', 'Falta la firma.']);
+});
+
+it('la IA lee la orden, pero la aprueba una persona', async () => {
+  const marta = await entrar('10000001', '1111');
+  const julian = await entrar('10000002', '2222');
+  const equipo = await entrar('90000001', '9999');
+  const subir = (imagen = JPG) => pedir('POST', '/ordenes', { cookie: marta, cuerpo: { plan: 'azul', imagen } });
+
+  respuesta = JSON.stringify(BUENA);
+  const { estado, datos: orden } = await subir();
+  assert.deepEqual([estado, orden.estado, orden.leidaPorIA, orden.alertas], [201, 'en_revision', true, []]);
+  assert.equal((await pedir('POST', `/equipo/ordenes/${orden.id}`, { cookie: marta, cuerpo: { aprobar: true, datos: BUENA } })).estado, 403);
+  const imagen = (cookie: string) => app.request(`http://localhost/api/ordenes/${orden.id}/imagen`, { headers: { cookie } });
+  assert.equal((await imagen(julian)).status, 404);
+  assert.equal((await imagen(equipo)).headers.get('content-type'), 'image/jpeg');
+
+  const resolver = (cuerpo: object) => pedir('POST', `/equipo/ordenes/${orden.id}`, { cookie: equipo, cuerpo });
+  assert.equal((await resolver({ aprobar: true, datos: { ...BUENA, tiene_firma: false } })).datos.codigo, 'orden_incompleta');
+  assert.equal((await resolver({ aprobar: false, datos: BUENA })).datos.codigo, 'falta_motivo');
+  assert.equal((await resolver({ aprobar: true, datos: BUENA })).estado, 200);
+  assert.equal((await resolver({ aprobar: true, datos: BUENA })).estado, 409);
+  assert.match((await pedir('GET', '/mensajes', { cookie: marta })).datos.at(-1).texto, /Aprobamos tu orden/);
+
+  // Respuestas fuera de formato: el trámite sigue, con carga manual.
+  for (const mala of ['APROBADA', JSON.stringify({ ...BUENA, estudio: 'cirugia' }), '']) {
+    respuesta = mala;
+    const r = await subir();
+    assert.deepEqual([r.estado, r.datos.leidaPorIA, r.datos.estado], [201, false, 'en_revision']);
+  }
+  const svg = Buffer.from('<svg onload="alert(1)"/>').toString('base64');
+  assert.equal((await subir(svg)).datos.codigo, 'imagen_invalida');
 });
