@@ -13,7 +13,7 @@ export function Mensajes({ mensajes, error, alLeer }: { mensajes: Mensaje[] | nu
   return (
     <section aria-labelledby="mensajes">
       <h2 id="mensajes">Mensajes</h2>
-      <p className="suave">Simulan los avisos por WhatsApp. No se envía nada a ningún teléfono.</p>
+      <p className="suave">Simulan los avisos por WhatsApp. No se envía nada a ningún teléfono. Pendiente implementar envío por WhatsApp.</p>
       {error && <Aviso tipo="error">{error}</Aviso>}
       {mensajes?.length === 0 && <p>Acá vas a ver las confirmaciones y los turnos que se liberen.</p>}
       <ol className="bandeja">
