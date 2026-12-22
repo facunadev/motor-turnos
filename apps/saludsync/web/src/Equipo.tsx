@@ -1,21 +1,22 @@
 import { useState } from 'react';
 import { RevisarOrdenes } from './RevisarOrdenes.tsx';
-import { api, type TurnoEquipo } from './api.ts';
+import { Administracion } from './Administracion.tsx';
+import { api, type Negocio, type TurnoEquipo } from './api.ts';
 import { Aviso, cuando, DatosTurno, Fecha, NOMBRE_FRANJA, useDatos } from './comun.tsx';
 
 const ORIGEN: Record<string, string> = { web: 'Agenda', asistente: 'Asistente', lista_espera: 'Lista de espera' };
 
-export function Equipo() {
-  const [vista, setVista] = useState<'agenda' | 'ordenes' | 'espera' | 'ia'>('agenda');
+export function Equipo({ negocio, admin }: { negocio: Negocio; admin: boolean }) {
+  const [vista, setVista] = useState<'agenda' | 'ordenes' | 'espera' | 'usuarios' | 'ia'>('agenda');
   return (
     <div className="equipo">
       <nav className="pestanas" aria-label="Secciones">
-        {([['agenda', 'Turnos'], ['ordenes', 'Órdenes'], ['espera', 'Lista de espera'], ['ia', 'Uso de IA']] as const).map(([v, t]) => (
+        {([['agenda', 'Turnos'], ['ordenes', 'Órdenes'], ['espera', 'Lista de espera'], ['usuarios', 'Usuarios'], ['ia', 'Uso de IA']] as const).filter(([v]) => admin || v !== 'usuarios').map(([v, t]) => (
           <button key={v} aria-current={vista === v ? 'page' : undefined} onClick={() => setVista(v)}>{t}</button>
         ))}
       </nav>
       <main className="principal-col">
-        {vista === 'agenda' ? <Turnos /> : vista === 'ordenes' ? <RevisarOrdenes /> : vista === 'espera' ? <Espera /> : <UsoIA />}
+        {vista === 'agenda' ? <Turnos /> : vista === 'ordenes' ? <RevisarOrdenes /> : vista === 'espera' ? <Espera /> : vista === 'usuarios' ? <Administracion negocio={negocio} /> : <UsoIA />}
       </main>
     </div>
   );
@@ -42,7 +43,7 @@ function Turnos() {
         {datos?.map((t) => (
           <li key={t.reservaId} className="tarjeta">
             <Fecha inicio={t.inicio} />
-            <DatosTurno turno={t} extra={<span>{t.persona} <span className="etiqueta">{ORIGEN[t.origen] ?? t.origen}</span></span>} />
+            <DatosTurno turno={t} extra={<span>{t.persona} <span className="etiqueta">{ORIGEN[t.origen] ?? t.origen}</span>{t.estado === 'suspendida' && <> <span className="etiqueta suspendida">Suspendido</span></>}</span>} />
             <div className="acciones"><button className="secundario" onClick={() => cancelar(t)}>Cancelar turno</button></div>
           </li>
         ))}

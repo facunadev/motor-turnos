@@ -1,4 +1,4 @@
-import { aCupo, nombreServicio, type Contexto, type FilaCupo } from './contexto.ts';
+import { aCupo, COLUMNAS_CUPO, nombreServicio, UNIR_RECURSO, type Contexto, type FilaCupo } from './contexto.ts';
 import type { Consulta } from './db.ts';
 import { ErrorTurnos } from './errores.ts';
 import { ofrecerCupo } from './espera.ts';
@@ -7,6 +7,7 @@ import { despachar, encolar } from './mensajeria.ts';
 import type { Origen, Reserva } from './tipos.ts';
 
 const HORA = 3_600_000;
+export const CUENTA_INACTIVA = 'Esta cuenta está dada de baja. Comunicate con recepción para reactivarla.';
 
 /**
  * Reserva dentro de una transacción ya abierta.
@@ -20,25 +21,29 @@ export async function reservarEnTransaccion(
   const { config } = ctx;
   const t = ctx.ahora();
 
-  const [persona] = await q('select id from turnos.personas where id = $1 and negocio_id = $2 for no key update', [personaId, config.id]);
+  const [persona] = await q('select activa from turnos.personas where id = $1 and negocio_id = $2 for no key update', [personaId, config.id]);
   if (!persona) throw new ErrorTurnos('persona_inexistente', 'No encontramos tu cuenta.', 404);
+  if (!persona.activa) throw new ErrorTurnos('cuenta_inactiva', CUENTA_INACTIVA, 403);
 
-  const [cupo] = await q<FilaCupo & { ofrecido_hasta: Date | null }>(
-    'select * from turnos.cupos where id = $1 and negocio_id = $2 for no key update', [cupoId, config.id],
+  // "for share" del recurso: una baja simultánea espera a esta reserva, o esta reserva ve la baja.
+  const [cupo] = await q<FilaCupo & { ofrecido_hasta: Date | null; activo: boolean }>(
+    `select ${COLUMNAS_CUPO}, c.ofrecido_hasta, rec.activo from turnos.cupos c ${UNIR_RECURSO}
+     where c.id = $1 and c.negocio_id = $2 for no key update of c for share of rec`, [cupoId, config.id],
   );
   if (!cupo) throw new ErrorTurnos('cupo_inexistente', 'Ese horario no existe.', 404);
+  if (!cupo.activo) throw new ErrorTurnos('recurso_inactivo', 'Ese horario ya no está disponible. Elegí otro.', 410);
   if (new Date(cupo.inicio) <= sumarMinutos(t, config.reglas.anticipacionMinimaMin)) {
     throw new ErrorTurnos('cupo_vencido', 'Ese horario ya no se puede reservar. Elegí uno más adelante.', 410);
   }
   if (origen !== 'lista_espera' && cupo.ofrecido_hasta && new Date(cupo.ofrecido_hasta) > t) {
     throw new ErrorTurnos('cupo_ofrecido', 'Ese horario se le está ofreciendo a la lista de espera. Probá con otro.');
   }
-  const [ocupado] = await q(`select 1 from turnos.reservas where cupo_id = $1 and estado = 'confirmada'`, [cupoId]);
+  const [ocupado] = await q(`select 1 from turnos.reservas where cupo_id = $1 and estado <> 'cancelada'`, [cupoId]);
   if (ocupado) throw new ErrorTurnos('cupo_ocupado', 'Alguien reservó ese horario recién. Elegí otro.');
 
   const activas = await q<{ inicio: Date; fin: Date }>(
     `select c.inicio, c.fin from turnos.reservas r join turnos.cupos c on c.id = r.cupo_id
-     where r.persona_id = $1 and r.estado = 'confirmada' and c.fin > $2`,
+     where r.persona_id = $1 and r.estado <> 'cancelada' and c.fin > $2`,
     [personaId, t],
   );
   if (activas.length >= config.reglas.maxReservasActivas) {
@@ -72,14 +77,14 @@ export async function cancelar(ctx: Contexto, reservaId: number, quien: { person
     if (!previa || (quien !== 'equipo' && previa.persona_id !== quien.personaId)) {
       throw new ErrorTurnos('reserva_inexistente', 'No encontramos ese turno.', 404);
     }
-    const [cupo] = await q<FilaCupo>('select * from turnos.cupos where id = $1 for no key update', [previa.cupo_id]);
+    const [cupo] = await q<FilaCupo>(`select ${COLUMNAS_CUPO} from turnos.cupos c ${UNIR_RECURSO} where c.id = $1 for no key update of c`, [previa.cupo_id]);
     const horasRestantes = (new Date(cupo!.inicio).getTime() - ctx.ahora().getTime()) / HORA;
     if (horasRestantes <= 0) throw new ErrorTurnos('reserva_pasada', 'Ese turno ya pasó.', 410);
     if (quien !== 'equipo' && horasRestantes < config.reglas.horasMinimasCancelacion) {
       throw new ErrorTurnos('cancelacion_tardia', `Faltan menos de ${config.reglas.horasMinimasCancelacion} horas: para cancelar comunicate con ${config.nombre}.`);
     }
     const canceladas = await q(
-      `update turnos.reservas set estado = 'cancelada', cancelada = $2 where id = $1 and estado = 'confirmada' returning id`,
+      `update turnos.reservas set estado = 'cancelada', cancelada = $2 where id = $1 and estado <> 'cancelada' returning id`,
       [reservaId, ctx.ahora()],
     );
     if (canceladas.length === 0) throw new ErrorTurnos('ya_cancelada', 'Ese turno ya estaba cancelado.');
@@ -97,17 +102,17 @@ export async function cancelar(ctx: Contexto, reservaId: number, quien: { person
 
 export async function misReservas({ config, db, ahora }: Contexto, personaId: number): Promise<Reserva[]> {
   const t = ahora();
-  const filas = await db.consultar<FilaCupo & { reserva_id: number; origen: Origen }>(
-    `select r.id as reserva_id, r.origen, c.id, c.servicio_id, c.recurso_id, c.inicio, c.fin
-     from turnos.reservas r join turnos.cupos c on c.id = r.cupo_id
-     where r.negocio_id = $1 and r.persona_id = $2 and r.estado = 'confirmada' and c.fin > $3
+  const filas = await db.consultar<FilaCupo & { reserva_id: number; origen: Origen; estado: Reserva['estado'] }>(
+    `select r.id as reserva_id, r.origen, r.estado, ${COLUMNAS_CUPO}
+     from turnos.reservas r join turnos.cupos c on c.id = r.cupo_id ${UNIR_RECURSO}
+     where r.negocio_id = $1 and r.persona_id = $2 and r.estado <> 'cancelada' and c.fin > $3
      order by c.inicio`,
     [config.id, personaId, t],
   );
   return filas.map((f) => ({
     ...aCupo(config, f),
     reservaId: f.reserva_id,
-    estado: 'confirmada',
+    estado: f.estado,
     origen: f.origen,
     cancelable: new Date(f.inicio).getTime() - t.getTime() >= config.reglas.horasMinimasCancelacion * HORA,
   }));

@@ -11,6 +11,7 @@ import {
 } from '@turnos/motor';
 import { CUENTAS_DEMO } from './demo.ts';
 import { crearOrden, Datos, imagenDeOrden, MAX_IMAGEN, misOrdenes, ordenesPendientes, PLANES, resolverOrden } from './ordenes.ts';
+import { rutasAdministracion } from './administracion.ts';
 import { panelAgenda, panelEspera, panelIA } from './panel.ts';
 
 export interface OpcionesApp {
@@ -144,7 +145,7 @@ export function crearApp({ ctx, ia, vision, ip, produccion }: OpcionesApp) {
   });
   app.post('/reservas/:id/cancelar', async (c) => {
     const persona = c.get('persona');
-    return c.json(await cancelar(ctx, id.parse(c.req.param('id')), persona.rol === 'equipo' ? 'equipo' : { personaId: persona.id }));
+    return c.json(await cancelar(ctx, id.parse(c.req.param('id')), persona.rol !== 'cliente' ? 'equipo' : { personaId: persona.id }));
   });
 
   app.get('/espera', async (c) => c.json(await misEsperas(ctx, c.get('persona').id)));
@@ -193,7 +194,7 @@ export function crearApp({ ctx, ia, vision, ip, produccion }: OpcionesApp) {
 
   // --- Equipo ---
   app.use('/equipo/*', async (c, siguiente) => {
-    if (c.get('persona').rol !== 'equipo') throw new ErrorTurnos('sin_permiso', 'Esta sección es solo para el equipo.', 403);
+    if (c.get('persona').rol === 'cliente') throw new ErrorTurnos('sin_permiso', 'Esta sección es solo para el equipo.', 403);
     await siguiente();
   });
   app.get('/equipo/agenda', async (c) => c.json(await panelAgenda(ctx)));
@@ -204,7 +205,10 @@ export function crearApp({ ctx, ia, vision, ip, produccion }: OpcionesApp) {
     await resolverOrden(ctx, id.parse(c.req.param('id')), d);
     return c.json({ ok: true });
   });
+  app.route('/admin', rutasAdministracion(ctx));
   app.get('/equipo/ia', async (c) => c.json(await panelIA(ctx)));
+
+  app.route('/admin', rutasAdministracion(ctx));
 
   return app;
 }

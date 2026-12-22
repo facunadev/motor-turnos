@@ -8,6 +8,7 @@ export * from './reservas.ts';
 export * from './espera.ts';
 export * from './mensajeria.ts';
 export * from './personas.ts';
+export * from './administracion.ts';
 export * from './firma.ts';
 export * from './fechas.ts';
 export * from './limites.ts';

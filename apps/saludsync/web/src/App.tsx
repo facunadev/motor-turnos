@@ -33,7 +33,7 @@ export function App() {
         <span className="barra-persona">{persona.nombre}</span>
         <button className="enlace claro" onClick={salir}>Salir</button>
       </header>
-      {persona.rol === 'equipo' ? <Equipo /> : <Paciente negocio={negocio} persona={persona} />}
+      {persona.rol !== 'cliente' ? <Equipo negocio={negocio} admin={persona.rol === 'admin'} /> : <Paciente negocio={negocio} persona={persona} />}
     </>
   );
 }

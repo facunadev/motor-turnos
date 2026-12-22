@@ -47,7 +47,7 @@ export function preparar(ctx: Contexto): Promise<void> {
   if (preparado?.dia !== dia) {
     const tarea = (async () => {
       // Se consulta la tabla más nueva: si falta, el script completa lo que haga falta.
-      const [hay] = await ctx.db.consultar(`select to_regclass('turnos.vectores') as tabla`);
+      const [hay] = await ctx.db.consultar(`select to_regclass('turnos.recursos') as tabla`);
       if (!hay!.tabla) await ctx.db.ejecutarScript(ESQUEMA + ESQUEMA_ORDENES);
       await generarAgenda(ctx);
       await sembrarDemo(ctx);

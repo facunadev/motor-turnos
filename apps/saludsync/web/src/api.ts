@@ -1,8 +1,12 @@
-import type { Cupo, Documento, Espera, Franja, Mensaje, MensajeChat, Persona, Reserva, VistaOferta } from '@turnos/motor';
+import type { Cupo, Documento, Espera, Franja, Mensaje, MensajeChat, Persona, RecursoAdmin, Reserva, Rol, Usuario, VistaOferta } from '@turnos/motor';
 import type { Datos, Orden, OrdenEquipo, Plan } from '../../servidor/ordenes.ts';
 
 export type { Datos, Orden, OrdenEquipo, Plan };
-export type { Cupo, Espera, Franja, Mensaje, MensajeChat, Persona, Reserva, VistaOferta };
+export type { Cupo, Espera, Franja, Mensaje, MensajeChat, Persona, RecursoAdmin, Reserva, Rol, VistaOferta };
+
+export type UsuarioAdmin = Usuario & { protegida: boolean };
+export interface AltaUsuario { documento: string; nombre: string; rol: Rol; pin: string }
+export type AltaProfesional = Pick<RecursoAdmin, 'nombre' | 'servicioId' | 'lugar' | 'agenda'>;
 
 export interface Negocio {
   nombre: string;
@@ -15,7 +19,7 @@ export interface Negocio {
   cuentasDemo: { documento: string; nombre: string; pin: string; detalle: string }[];
 }
 
-export interface TurnoEquipo extends Cupo { reservaId: number; persona: string; origen: string }
+export interface TurnoEquipo extends Cupo { reservaId: number; persona: string; origen: string; estado: Reserva['estado'] }
 export interface EsperaEquipo { id: number; persona: string; servicio: string; franja: Franja; creada: string }
 export interface PanelIA {
   resumen: { llamadas: number; errores: number; tokens_entrada: number; tokens_salida: number; p50: number | null; p95: number | null };
@@ -73,5 +77,14 @@ export const api = {
   aceptarOferta: (token: string) => pedir<Cupo>('POST', `/ofertas/${token}`),
   equipoAgenda: () => pedir<TurnoEquipo[]>('GET', '/equipo/agenda'),
   equipoEspera: () => pedir<EsperaEquipo[]>('GET', '/equipo/espera'),
+  usuarios: () => pedir<UsuarioAdmin[]>('GET', '/admin/usuarios'),
+  crearUsuario: (d: AltaUsuario) => pedir('POST', '/admin/usuarios', d),
+  editarUsuario: (id: number, d: { nombre: string; rol: Rol; pin?: string }) => pedir('PATCH', `/admin/usuarios/${id}`, d),
+  profesionales: () => pedir<RecursoAdmin[]>('GET', '/admin/profesionales'),
+  crearProfesional: (d: AltaProfesional) => pedir('POST', '/admin/profesionales', d),
+  editarProfesional: (id: string, d: { nombre: string; lugar: string }) => pedir('PATCH', `/admin/profesionales/${id}`, d),
+  baja: (tipo: 'usuarios' | 'profesionales', id: number | string, confirmar: boolean) =>
+    pedir<{ suspendidos: number }>('POST', `/admin/${tipo}/${id}/baja`, { confirmar }),
+  reactivar: (tipo: 'usuarios' | 'profesionales', id: number | string) => pedir<{ recuperados: number }>('POST', `/admin/${tipo}/${id}/reactivar`),
   equipoIA: () => pedir<PanelIA>('GET', '/equipo/ia'),
 };

@@ -14,9 +14,24 @@ create table if not exists turnos.personas (
   negocio_id text not null,
   documento text not null,
   nombre text not null,
-  rol text not null default 'cliente' check (rol in ('cliente', 'equipo')),
+  rol text not null default 'cliente' check (rol in ('cliente', 'equipo', 'admin')),
   pin_hash text not null,
   unique (negocio_id, documento)
+);
+-- Una baja no borra a nadie: conserva la historia y se puede deshacer.
+alter table turnos.personas add column if not exists activa boolean not null default true;
+alter table turnos.personas drop constraint if exists personas_rol_check;
+alter table turnos.personas add constraint personas_rol_check check (rol in ('cliente', 'equipo', 'admin'));
+
+create table if not exists turnos.recursos (
+  negocio_id text not null,
+  id text not null,
+  nombre text not null,
+  servicio_id text not null,
+  lugar text not null,
+  agenda jsonb not null,
+  activo boolean not null default true,
+  primary key (negocio_id, id)
 );
 
 create table if not exists turnos.cupos (
@@ -43,8 +58,12 @@ create table if not exists turnos.reservas (
   creada timestamptz not null default now(),
   cancelada timestamptz
 );
+-- "suspendida": la persona o el profesional está de baja. Conserva el lugar por si vuelve.
+alter table turnos.reservas drop constraint if exists reservas_estado_check;
+alter table turnos.reservas add constraint reservas_estado_check check (estado in ('confirmada', 'suspendida', 'cancelada'));
 -- Garantía final contra la doble reserva: la impone la base, no el código.
-create unique index if not exists reserva_unica_por_cupo on turnos.reservas (cupo_id) where estado = 'confirmada';
+create unique index if not exists reserva_vigente_por_cupo on turnos.reservas (cupo_id) where estado <> 'cancelada';
+drop index if exists turnos.reserva_unica_por_cupo;
 create index if not exists reservas_persona on turnos.reservas (persona_id);
 
 create table if not exists turnos.espera (
@@ -126,6 +145,7 @@ create table if not exists turnos.limites (
 );
 
 alter table turnos.personas enable row level security;
+alter table turnos.recursos enable row level security;
 alter table turnos.cupos enable row level security;
 alter table turnos.reservas enable row level security;
 alter table turnos.espera enable row level security;

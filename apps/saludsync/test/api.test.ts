@@ -146,3 +146,36 @@ it('rearma el certificado aunque el panel cambie los saltos de línea', () => {
   assert.equal(leerCertificado(''), undefined);
   assert.throws(() => leerCertificado('MIIB'), /DATABASE_CA/);
 });
+
+it('administración gestiona usuarios y las cuentas de prueba quedan protegidas', async () => {
+  const recepcion = await entrar('90000001', '9999');
+  const admin = await entrar('90000002', '8888');
+  const marta = await entrar('10000001', '1111');
+  const alta = { documento: '20000001', nombre: 'Lola Prueba', rol: 'cliente', pin: '4321' };
+  for (const cookie of [marta, recepcion]) {
+    assert.equal((await pedir('POST', '/admin/usuarios', { cookie, cuerpo: alta })).estado, 403);
+    assert.equal((await pedir('GET', '/admin/usuarios', { cookie })).estado, 403);
+    assert.equal((await pedir('POST', '/admin/profesionales/ferreyra/baja', { cookie, cuerpo: { confirmar: true } })).estado, 403);
+  }
+  assert.equal((await pedir('GET', '/equipo/agenda', { cookie: admin })).estado, 200); // también puede lo de Recepción
+  assert.equal((await pedir('POST', '/admin/usuarios', { cookie: admin, cuerpo: { ...alta, pin: '1' } })).estado, 400);
+  const { estado, datos: lola } = await pedir('POST', '/admin/usuarios', { cookie: admin, cuerpo: alta });
+  assert.equal(estado, 201);
+  assert.equal((await pedir('POST', '/admin/usuarios', { cookie: admin, cuerpo: alta })).estado, 409);
+
+  const sesion = await entrar('20000001', '4321');
+  const [cupo] = (await pedir('GET', '/cupos?servicio=clinica', { cookie: sesion })).datos;
+  assert.equal((await pedir('POST', '/reservas', { cookie: sesion, cuerpo: { cupoId: cupo.id } })).estado, 201);
+  const baja = (cuerpo: object) => pedir('POST', `/admin/usuarios/${lola.id}/baja`, { cookie: admin, cuerpo });
+  assert.equal((await baja({})).datos.codigo, 'tiene_turnos');
+  assert.deepEqual((await baja({ confirmar: true })).datos, { suspendidos: 1 });
+  assert.equal((await pedir('GET', '/reservas', { cookie: sesion })).estado, 401);
+  assert.deepEqual((await pedir('POST', `/admin/usuarios/${lola.id}/reactivar`, { cookie: admin })).datos, { recuperados: 1 });
+
+  const usuarios: { id: number; protegida: boolean; pin_hash?: string }[] = (await pedir('GET', '/admin/usuarios', { cookie: admin })).datos;
+  assert.ok(usuarios.every((u) => !('pin_hash' in u)));
+  for (const u of usuarios.filter((x) => x.protegida)) {
+    assert.equal((await pedir('POST', `/admin/usuarios/${u.id}/baja`, { cookie: admin, cuerpo: { confirmar: true } })).datos.codigo, 'cuenta_protegida');
+    assert.equal((await pedir('PATCH', `/admin/usuarios/${u.id}`, { cookie: admin, cuerpo: { nombre: 'Otro', rol: 'cliente' } })).estado, 403);
+  }
+});

@@ -1,4 +1,4 @@
-import { aCupo, nombreServicio, type Contexto, type FilaCupo } from './contexto.ts';
+import { aCupo, COLUMNAS_CUPO, nombreServicio, UNIR_RECURSO, type Contexto, type FilaCupo } from './contexto.ts';
 import type { Consulta } from './db.ts';
 import { ErrorTurnos } from './errores.ts';
 import { fechaLegible, sumarMinutos } from './fechas.ts';
@@ -47,9 +47,11 @@ export async function ofrecerCupo(ctx: Contexto, q: Consulta, cupo: FilaCupo, ex
   const limite = sumarMinutos(new Date(cupo.inicio), -config.reglas.anticipacionMinimaMin);
   const vence = new Date(Math.min(sumarMinutos(t, config.reglas.oferta.minutosVigencia).getTime(), limite.getTime()));
   if (vence <= t) return 0;
+  const [atiende] = await q(`select 1 from turnos.cupos c ${UNIR_RECURSO} where c.id = $1 and rec.activo`, [cupo.id]);
+  if (!atiende) return 0;
 
   const interesados = await q<{ id: number; persona_id: number }>(
-    `select e.id, e.persona_id from turnos.espera e
+    `select e.id, e.persona_id from turnos.espera e join turnos.personas p on p.id = e.persona_id and p.activa
      where e.negocio_id = $1 and e.servicio_id = $2 and e.estado = 'activa' and e.persona_id <> $3
        and (e.franja = 'cualquiera' or (e.franja = 'manana') = (extract(hour from $4::timestamptz at time zone $5) < 13))
      order by e.creada, e.id limit $6`,
@@ -91,7 +93,7 @@ async function leerOferta(ctx: Contexto, q: Consulta, token: string) {
 /** Solo mira. Las vistas previas de los mensajeros abren enlaces solas y no deben tomar el turno. */
 export async function verOferta(ctx: Contexto, token: string): Promise<VistaOferta> {
   const { oferta, estado } = await leerOferta(ctx, ctx.db.consultar, token);
-  const [cupo] = await ctx.db.consultar<FilaCupo>('select * from turnos.cupos where id = $1', [oferta.cupo_id]);
+  const [cupo] = await ctx.db.consultar<FilaCupo>(`select ${COLUMNAS_CUPO} from turnos.cupos c ${UNIR_RECURSO} where c.id = $1`, [oferta.cupo_id]);
   return { cupo: aCupo(ctx.config, cupo!), vence: new Date(oferta.vence).toISOString(), estado };
 }
 
@@ -115,6 +117,6 @@ export async function aceptarOferta(ctx: Contexto, token: string): Promise<Cupo>
     return oferta.cupo_id as number;
   });
   await despachar(ctx);
-  const [cupo] = await ctx.db.consultar<FilaCupo>('select * from turnos.cupos where id = $1', [cupoId]);
+  const [cupo] = await ctx.db.consultar<FilaCupo>(`select ${COLUMNAS_CUPO} from turnos.cupos c ${UNIR_RECURSO} where c.id = $1`, [cupoId]);
   return aCupo(ctx.config, cupo!);
 }

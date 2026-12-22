@@ -201,7 +201,7 @@ async function ejecutar(ctx: Contexto, opciones: OpcionesRecuperacion, persona: 
       case 'mis_turnos': {
         const reservas = await misReservas(ctx, persona.id);
         return {
-          datos: { turnos: reservas.map((r) => ({ servicio: r.servicio, cuando: legible(r.inicio), con: r.recurso, se_puede_cancelar: r.cancelable })) },
+          datos: { turnos: reservas.map((r) => ({ servicio: r.servicio, cuando: legible(r.inicio), con: r.recurso, estado: r.estado, se_puede_cancelar: r.cancelable })) },
           tarjeta: reservas.length > 0 ? { tipo: 'reservas', reservas } : undefined,
         };
       }

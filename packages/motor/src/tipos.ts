@@ -5,6 +5,7 @@ export interface ConfigNegocio {
   zonaHoraria: string;
   vocabulario: { cliente: string; recurso: string };
   servicios: Servicio[];
+  /** Carga inicial. Después se administran en la base, sin publicar de nuevo. */
   recursos: Recurso[];
   reglas: Reglas;
   conocimiento: Documento[];
@@ -52,13 +53,26 @@ export interface ConfigAsistente {
 }
 
 export type Franja = 'manana' | 'tarde' | 'cualquiera';
-export type Rol = 'cliente' | 'equipo';
+/** "equipo" atiende turnos y trámites; "admin" además administra usuarios y profesionales. */
+export type Rol = 'cliente' | 'equipo' | 'admin';
 export type Origen = 'web' | 'asistente' | 'lista_espera';
 
 export interface Persona {
   id: number;
   nombre: string;
   rol: Rol;
+}
+
+export interface Usuario extends Persona {
+  documento: string;
+  activa: boolean;
+  /** Turnos próximos, confirmados o suspendidos. */
+  turnos: number;
+}
+
+export interface RecursoAdmin extends Recurso {
+  activo: boolean;
+  turnos: number;
 }
 
 export interface Cupo {
@@ -73,7 +87,8 @@ export interface Cupo {
 
 export interface Reserva extends Cupo {
   reservaId: number;
-  estado: 'confirmada' | 'cancelada';
+  /** suspendida: la persona o quien atiende está de baja. */
+  estado: 'confirmada' | 'suspendida';
   origen: Origen;
   /** false cuando ya pasó el límite para cancelar sin ayuda. */
   cancelable: boolean;

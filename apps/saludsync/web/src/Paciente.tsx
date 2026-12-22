@@ -108,7 +108,7 @@ export function TarjetaReserva({ reserva, negocio, alCancelar }: { reserva: Rese
   return (
     <li className="tarjeta">
       <Fecha inicio={reserva.inicio} />
-      <DatosTurno turno={reserva} />
+      <DatosTurno turno={reserva} extra={reserva.estado === 'suspendida' && <span><span className="etiqueta suspendida">Suspendido</span> <span className="suave chico">El profesional no atiende por ahora.</span></span>} />
       <div className="acciones">
         {!reserva.cancelable ? (
           <span className="suave chico">Faltan menos de {negocio.horasMinimasCancelacion} h: para cancelar, llamá a la sede.</span>

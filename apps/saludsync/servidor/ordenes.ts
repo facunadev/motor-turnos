@@ -143,7 +143,7 @@ export async function ordenesPendientes(ctx: Contexto): Promise<OrdenEquipo[]> {
 
 export async function imagenDeOrden(ctx: Contexto, id: number, persona: Persona): Promise<{ imagen: Buffer; tipo: string }> {
   const [o] = await ctx.db.consultar('select persona_id, imagen, tipo from saludsync.ordenes where id = $1', [id]);
-  if (!o?.imagen || (persona.rol !== 'equipo' && o.persona_id !== persona.id)) {
+  if (!o?.imagen || (persona.rol === 'cliente' && o.persona_id !== persona.id)) {
     throw new ErrorTurnos('imagen_inexistente', 'No encontramos esa imagen.', 404);
   }
   return { imagen: o.imagen, tipo: o.tipo };

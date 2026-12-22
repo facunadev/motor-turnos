@@ -2,6 +2,8 @@
 
 Un motor de turnos que sirve para cualquier negocio, y **SaludSync**, el sitio de turnos médicos construido encima. Trabajo final del curso de Inteligencia Artificial para Programadores (UTN FRBA, Centro de e-Learning). Todas las personas, planes y turnos son inventados.
 
+**Probarlo en línea:** <https://motor-turnos-saludsync.netlify.app>. En la pantalla de ingreso hay cuentas de prueba de paciente, Recepción y Administración.
+
 ## Resumen
 
 Es **un solo proyecto con dos partes**, y la IA vive en el motor.
@@ -13,12 +15,13 @@ Es **un solo proyecto con dos partes**, y la IA vive en el motor.
 - **Mensajería simulada:** los avisos se ven dentro de la app. Conectar un canal real es escribir una clase con un método.
 - **Chatbot con function calling:** la IA busca turnos y propone; reservar y cancelar lo confirma siempre la persona con un botón.
 - **RAG:** antes de responder, busca en los textos del negocio, por palabras y por significado (embeddings), y muestra de dónde salió la respuesta.
+- **Usuarios y roles:** alta, modificación y baja de personas y de quienes atienden. La baja avisa si hay turnos próximos y los suspende; al reactivar, vuelven los que no pasaron.
 - **Protección y control:** quita datos personales antes de llamar al modelo, limita el uso y registra latencia y tokens.
 
 **2. SaludSync (la web médica).** Usa el motor y le agrega:
 
 - Especialidades, profesionales y reglas de cobertura.
-- Pantallas para pacientes y para recepción.
+- Pantallas para pacientes, Recepción y Administración.
 - **Lectura de órdenes médicas:** la IA transcribe la foto, reglas fijas marcan lo que falta y una persona aprueba o rechaza. Si la IA falla, los datos se cargan a mano.
 
 ### Qué técnicas de IA usa
@@ -27,8 +30,8 @@ Es **un solo proyecto con dos partes**, y la IA vive en el motor.
 | --- | --- | --- |
 | Function calling | El modelo pide datos a funciones del código en lugar de inventarlos | Hecho |
 | RAG | Consulta los textos propios antes de responder | Hecho |
-| Embeddings | Comparar textos por significado, no por palabras iguales | Programado y con tests, falta medirlo con un modelo real |
-| Visión | Leer datos de una foto con un formato fijo | Hecho, falta medirlo con un modelo real |
+| Embeddings | Comparar textos por significado, no por palabras iguales | Hecho y medido en producción |
+| Visión | Leer datos de una foto con un formato fijo | Hecho y medido en producción |
 | IA local | El mismo código puede usar Ollama | Preparado, falta probarlo |
 | Fine-tuning | Reentrenar el modelo con ejemplos propios | No se usa |
 
@@ -74,6 +77,8 @@ Sin modelo configurado, el asistente funciona en **modo guiado**, por palabras c
 
 Para medir qué tan bien lee las órdenes el modelo elegido: `npm run evaluar`. Usa 20 órdenes inventadas y 5 imágenes con texto que intenta manipularlo, y deja el detalle en `apps/saludsync/evaluacion/resultados.json`.
 
+Resultado con `gemini-3.1-flash-lite` en el sitio publicado, el 22 de diciembre de 2026: 18 de 20 órdenes sin errores y 138 de 140 campos correctos. Falló un tipo de estudio poco común y una fecha, que leyó con diez días de diferencia. Por eso la aprobación es de una persona.
+
 ### Qué tan bien encuentra la respuesta el RAG
 
 `npm run evaluar:rag` hace 20 preguntas escritas como las haría una persona y 5 ajenas al tema.
@@ -81,9 +86,9 @@ Para medir qué tan bien lee las órdenes el modelo elegido: `npm run evaluar`. 
 | Búsqueda | Texto correcto entre los tres primeros | Preguntas ajenas que trajeron algo |
 | --- | --- | --- |
 | Por palabras | 13 de 20 | 1 de 5 |
-| Por palabras y significado | Pendiente: necesita un modelo de embeddings | Pendiente |
+| Asistente publicado (Gemini, palabras y significado) | 18 de 20 | Las 5 bien rechazadas |
 
-Por palabras falla cuando se pregunta distinto de como está escrito: "¿Aceptan débito?" no encuentra el texto que dice "tarjeta". Eso es lo que se espera mejorar con embeddings. Se activan con `IA_MODELO_EMBEDDINGS`; si el servicio falla, el sistema sigue buscando por palabras.
+Por palabras falla cuando se pregunta distinto de como está escrito: "¿Aceptan débito?" no encuentra el texto que dice "tarjeta". Los embeddings comparan por significado y resuelven esos casos. La última fila mide el recorrido completo: el asistente además reescribe la pregunta antes de buscar. Se activan con `IA_MODELO_EMBEDDINGS`; si el servicio falla, el sistema sigue buscando por palabras.
 
 Los tests de concurrencia son más exigentes con un PostgreSQL real: `URL_DB_TEST=postgres://... npm test`. GitHub Actions los corre así.
 
@@ -96,6 +101,7 @@ Los tests de concurrencia son más exigentes con un PostgreSQL real: `URL_DB_TES
 | Abuso y gasto (OWASP API4) | Límites por IP y por persona, tope diario de tokens y corte ante errores repetidos. | `motor/src/limites.ts`, `ia/registro.ts` |
 | Claves expuestas | Solo en variables de entorno; `.env` está excluido de Git. | `.gitignore`, `.env.example` |
 | Acceso a turnos ajenos (OWASP API1) | Cada consulta filtra por la sesión. Un turno ajeno responde igual que uno inexistente. | `motor/src/reservas.ts` |
+| Funciones de más privilegio (OWASP API5) | El servidor exige el rol en cada ruta: `/api/equipo` para Recepción y `/api/admin` solo para Administración. Al dar de baja a alguien, su sesión deja de valer. | `saludsync/servidor/app.ts`, `administracion.ts` |
 | Enlaces alterados | Firma HMAC-SHA256 con vencimiento. | `motor/src/firma.ts` |
 
 ## Publicar en Netlify con Supabase

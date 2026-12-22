@@ -96,7 +96,7 @@ function Burbuja({ mensaje: m, negocio, acciones }: { mensaje: MensajeChat; nego
             return (
               <ul key={t.tipo} className="mini">
                 {t.reservas.map((r) => (
-                  <MiniAccion key={r.reservaId} titulo={`${r.servicio}, ${cuando(r.inicio)}`} detalle={`${r.recurso} · ${r.lugar}`}
+                  <MiniAccion key={r.reservaId} titulo={`${r.servicio}, ${cuando(r.inicio)}${r.estado === 'suspendida' ? ' (suspendido)' : ''}`} detalle={`${r.recurso} · ${r.lugar}`}
                     boton="Cancelar" confirmar="Sí, cancelar" hecho="Cancelado" accion={r.cancelable ? () => acciones.cancelar(r) : null} />
                 ))}
               </ul>

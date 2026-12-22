@@ -1,23 +1,23 @@
-import { aCupo, nombreServicio, type Contexto, type FilaCupo } from '@turnos/motor';
+import { aCupo, COLUMNAS_CUPO, UNIR_RECURSO, nombreServicio, type Contexto, type FilaCupo } from '@turnos/motor';
 
 export async function panelAgenda({ config, db, ahora }: Contexto) {
-  const filas = await db.consultar<FilaCupo & { reserva_id: number; persona: string; origen: string }>(
-    `select r.id as reserva_id, r.origen, p.nombre as persona, c.id, c.servicio_id, c.recurso_id, c.inicio, c.fin
+  const filas = await db.consultar<FilaCupo & { reserva_id: number; persona: string; origen: string; estado: 'confirmada' | 'suspendida' }>(
+    `select r.id as reserva_id, r.origen, r.estado, p.nombre as persona, ${COLUMNAS_CUPO}
      from turnos.reservas r
-     join turnos.cupos c on c.id = r.cupo_id
+     join turnos.cupos c on c.id = r.cupo_id ${UNIR_RECURSO}
      join turnos.personas p on p.id = r.persona_id
-     where r.negocio_id = $1 and r.estado = 'confirmada' and c.fin > $2
+     where r.negocio_id = $1 and r.estado <> 'cancelada' and c.fin > $2
      order by c.inicio limit 200`,
     [config.id, ahora()],
   );
-  return filas.map((f) => ({ ...aCupo(config, f), reservaId: f.reserva_id, persona: f.persona, origen: f.origen }));
+  return filas.map((f) => ({ ...aCupo(config, f), reservaId: f.reserva_id, persona: f.persona, origen: f.origen, estado: f.estado }));
 }
 
 export async function panelEspera({ config, db }: Contexto) {
   const filas = await db.consultar(
     `select e.id, e.servicio_id, e.franja, e.creada, p.nombre from turnos.espera e
      join turnos.personas p on p.id = e.persona_id
-     where e.negocio_id = $1 and e.estado = 'activa' order by e.creada, e.id limit 200`,
+     where e.negocio_id = $1 and e.estado = 'activa' and p.activa order by e.creada, e.id limit 200`,
     [config.id],
   );
   return filas.map((f) => ({ id: f.id, persona: f.nombre, servicio: nombreServicio(config, f.servicio_id), franja: f.franja, creada: new Date(f.creada).toISOString() }));
