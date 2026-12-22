@@ -2,14 +2,37 @@
 
 Un motor de turnos que sirve para cualquier negocio, y **SaludSync**, el sitio de turnos médicos construido encima. Trabajo final del curso de Inteligencia Artificial para Programadores (UTN FRBA, Centro de e-Learning). Todas las personas, planes y turnos son inventados.
 
-## Qué hace
+## Resumen
+
+Es **un solo proyecto con dos partes**, y la IA vive en el motor.
+
+**1. Motor de turnos (reutilizable).** No sabe nada de medicina. Incluye:
 
 - **Agenda y reservas** sin doble reserva, aunque dos personas toquen el mismo horario a la vez.
-- **Asistente por chat** que busca turnos y responde sobre coberturas y preparación. Propone; reservar y cancelar lo confirma siempre la persona con un botón.
-- **Lectura de órdenes médicas:** la IA transcribe la foto, reglas fijas marcan lo que falta y una persona aprueba o rechaza. Si la IA falla, los datos se cargan a mano.
 - **Lista de espera activa:** cuando alguien cancela, se avisa a varias personas y el turno es de la primera que confirma.
 - **Mensajería simulada:** los avisos se ven dentro de la app. Conectar un canal real es escribir una clase con un método.
-- **Panel del equipo** con turnos, lista de espera y uso de IA (latencia, tokens y errores).
+- **Chatbot con function calling:** la IA busca turnos y propone; reservar y cancelar lo confirma siempre la persona con un botón.
+- **RAG:** antes de responder, busca en los textos del negocio y muestra de dónde salió la respuesta.
+- **Protección y control:** quita datos personales antes de llamar al modelo, limita el uso y registra latencia y tokens.
+
+**2. SaludSync (la web médica).** Usa el motor y le agrega:
+
+- Especialidades, profesionales y reglas de cobertura.
+- Pantallas para pacientes y para recepción.
+- **Lectura de órdenes médicas:** la IA transcribe la foto, reglas fijas marcan lo que falta y una persona aprueba o rechaza. Si la IA falla, los datos se cargan a mano.
+
+### Qué técnicas de IA usa
+
+| Técnica | En pocas palabras | Estado |
+| --- | --- | --- |
+| Function calling | El modelo pide datos a funciones del código en lugar de inventarlos | Hecho |
+| RAG | Consulta los textos propios antes de responder | Hecho, por palabras clave |
+| Embeddings | Comparar textos por significado, no por palabras iguales | Pendiente |
+| Visión | Leer datos de una foto con un formato fijo | Hecho, falta medirlo con un modelo real |
+| IA local | El mismo código puede usar Ollama | Preparado, falta probarlo |
+| Fine-tuning | Reentrenar el modelo con ejemplos propios | No se usa |
+
+**Por qué RAG y no fine-tuning:** las coberturas y los requisitos cambian. Con RAG alcanza con editar un texto y se puede citar la fuente; con fine-tuning harían falta muchos ejemplos y volver a entrenar ante cada cambio.
 
 ## Cómo está organizado
 
