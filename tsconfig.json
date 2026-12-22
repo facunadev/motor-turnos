@@ -12,7 +12,10 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["node", "vite/client"]
+    "types": ["node", "vite/client"],
+    // Netlify deja fuera los paquetes de node_modules. Con esta ruta trata al motor
+    // como código propio y lo incluye en las funciones.
+    "paths": { "@turnos/motor": ["./packages/motor/src/index.ts"] }
   },
   "include": ["packages", "apps", "ejemplos"],
   "exclude": ["**/node_modules", "**/dist"]
