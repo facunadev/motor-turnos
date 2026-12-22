@@ -9,15 +9,19 @@ export function crearContexto(db: Db, secreto: string, urlBase: string): Context
 
 /** IA_MODELO_VISION es opcional: sirve cuando el modelo de chat no lee imágenes. */
 export function opcionesDesdeEntorno(): { ia: OpcionesAsistente; vision: OpcionesAsistente } {
-  const { IA_URL: url, IA_MODELO, IA_MODELO_VISION, IA_MODELO_EMBEDDINGS, IA_UMBRAL, IA_CLAVE: clave } = process.env;
+  const { IA_URL: url, IA_MODELO, IA_MODELO_VISION, IA_MODELO_EMBEDDINGS, IA_UMBRAL, IA_ESPERA_MS, IA_CLAVE: clave } = process.env;
+  // Un modelo en la propia computadora puede tardar bastante más que uno en la nube.
+  const esLocal = ['localhost', '127.0.0.1'].includes(URL.parse(url ?? '')?.hostname ?? '');
+  const limites = { esperaMs: Number(IA_ESPERA_MS) || (esLocal ? 180_000 : 20_000) };
   const crear = (modelo?: string) => (url && modelo ? crearProveedor({ url, modelo, clave }) : null);
   return {
     ia: {
       proveedor: crear(IA_MODELO),
       embeddings: url && IA_MODELO_EMBEDDINGS ? crearProveedorEmbeddings({ url, modelo: IA_MODELO_EMBEDDINGS, clave }) : null,
       umbral: IA_UMBRAL ? Number(IA_UMBRAL) : undefined,
+      limites,
     },
-    vision: { proveedor: crear(IA_MODELO_VISION || IA_MODELO) },
+    vision: { proveedor: crear(IA_MODELO_VISION || IA_MODELO), limites },
   };
 }
 
