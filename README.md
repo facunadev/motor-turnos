@@ -101,7 +101,7 @@ Los tests de concurrencia son más exigentes con un PostgreSQL real: `URL_DB_TES
 ## Publicar en Netlify con Supabase
 
 1. En Supabase, crear un proyecto. Copiar la cadena de conexión del *pooler* en modo transacción y descargar el certificado SSL.
-2. En Netlify, importar el repositorio. `netlify.toml` ya trae la configuración.
+2. En Netlify, importar el repositorio y elegir `produccion` como rama de producción. `netlify.toml` ya trae el resto. Cada publicación gasta 15 de los 300 créditos mensuales del plan gratuito, así que se trabaja en `main` y se pasa a `produccion` solo lo que se quiere publicar.
 3. Cargar las variables `DATABASE_URL`, `DATABASE_CA` (el texto del certificado), `SECRETO`, `IA_URL`, `IA_MODELO`, `IA_CLAVE` y, si se usan embeddings, `IA_MODELO_EMBEDDINGS` e `IA_UMBRAL`.
 
-Las tablas y las cuentas de prueba se crean solas con el primer pedido.
+Las tablas y las cuentas de prueba se crean solas con el primer pedido. Una función diaria mantiene la agenda al día y la base activa, porque Supabase pausa los proyectos gratuitos sin uso.
