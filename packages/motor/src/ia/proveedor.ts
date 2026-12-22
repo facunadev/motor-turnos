@@ -72,3 +72,32 @@ export function crearProveedor(opciones: { url: string; modelo: string; clave?: 
     },
   };
 }
+
+export interface ProveedorEmbeddings {
+  modelo: string;
+  vectorizar(textos: string[], senal: AbortSignal): Promise<{ vectores: number[][]; tokens: number }>;
+}
+
+/** Convierte textos en listas de números: dos textos de significado parecido dan listas parecidas. */
+export function crearProveedorEmbeddings(opciones: { url: string; modelo: string; clave?: string }): ProveedorEmbeddings {
+  const destino = `${opciones.url.replace(/\/+$/, '')}/embeddings`;
+  return {
+    modelo: opciones.modelo,
+    async vectorizar(textos, senal) {
+      const r = await fetch(destino, {
+        method: 'POST',
+        signal: senal,
+        headers: { 'content-type': 'application/json', ...(opciones.clave ? { authorization: `Bearer ${opciones.clave}` } : {}) },
+        body: JSON.stringify({ model: opciones.modelo, input: textos }),
+      });
+      if (!r.ok) throw new Error(`HTTP ${r.status}: ${(await r.text()).slice(0, 300)}`);
+      const datos: any = await r.json();
+      const vectores: number[][] = (datos.data ?? []).map((d: any) => d.embedding);
+      // Algunos modelos juntan todos los textos en un solo vector: eso no sirve para buscar.
+      if (vectores.length !== textos.length || vectores.some((v) => !Array.isArray(v) || v.length === 0)) {
+        throw new Error(`Se pidieron ${textos.length} vectores y llegaron ${vectores.length}`);
+      }
+      return { vectores, tokens: datos.usage?.prompt_tokens ?? 0 };
+    },
+  };
+}

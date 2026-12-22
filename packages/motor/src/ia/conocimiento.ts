@@ -12,11 +12,7 @@ function raices(texto: string): string[] {
   return (normalizar(texto).match(/[a-z0-9]+/g) ?? []).filter((p) => p.length > 1 && !VACIAS.has(p)).map((p) => p.slice(0, 5));
 }
 
-/**
- * La "R" de RAG: encuentra los textos propios que responden una consulta.
- * Puntúa más las palabras raras (idf). Con pocas decenas de textos cortos no
- * hacen falta embeddings ni una base vectorial.
- */
+/** Búsqueda por palabras: puntúa más las raras (idf). No necesita ningún modelo. */
 export function buscarConocimiento(documentos: Documento[], consulta: string, maximo = 3): Documento[] {
   const indice = documentos.map((d) => ({ d, titulo: new Set(raices(d.titulo)), texto: new Set(raices(d.texto)) }));
   const buscadas = [...new Set(raices(consulta))];

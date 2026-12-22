@@ -8,6 +8,7 @@
     "dev:api": "node --watch servidor/local.ts",
     "dev:web": "vite web",
     "evaluar": "node evaluacion/evaluar.ts",
+    "evaluar:rag": "node evaluacion/rag.ts",
     "build": "vite build web"
   },
   "dependencies": {

@@ -1,4 +1,4 @@
-import { canalSimulado, crearProveedor, ESQUEMA, fechaLocal, generarAgenda, type Contexto, type Db, type ProveedorIA } from '@turnos/motor';
+import { canalSimulado, crearProveedor, crearProveedorEmbeddings, ESQUEMA, fechaLocal, generarAgenda, type Contexto, type Db, type OpcionesAsistente } from '@turnos/motor';
 import { saludsync } from '../negocio.ts';
 import { sembrarDemo } from './demo.ts';
 import { borrarImagenesViejas, ESQUEMA_ORDENES } from './ordenes.ts';
@@ -8,10 +8,17 @@ export function crearContexto(db: Db, secreto: string, urlBase: string): Context
 }
 
 /** IA_MODELO_VISION es opcional: sirve cuando el modelo de chat no lee imágenes. */
-export function proveedoresDesdeEntorno(): { chat: ProveedorIA | null; vision: ProveedorIA | null } {
-  const { IA_URL: url, IA_MODELO, IA_MODELO_VISION, IA_CLAVE: clave } = process.env;
+export function opcionesDesdeEntorno(): { ia: OpcionesAsistente; vision: OpcionesAsistente } {
+  const { IA_URL: url, IA_MODELO, IA_MODELO_VISION, IA_MODELO_EMBEDDINGS, IA_UMBRAL, IA_CLAVE: clave } = process.env;
   const crear = (modelo?: string) => (url && modelo ? crearProveedor({ url, modelo, clave }) : null);
-  return { chat: crear(IA_MODELO), vision: crear(IA_MODELO_VISION || IA_MODELO) };
+  return {
+    ia: {
+      proveedor: crear(IA_MODELO),
+      embeddings: url && IA_MODELO_EMBEDDINGS ? crearProveedorEmbeddings({ url, modelo: IA_MODELO_EMBEDDINGS, clave }) : null,
+      umbral: IA_UMBRAL ? Number(IA_UMBRAL) : undefined,
+    },
+    vision: { proveedor: crear(IA_MODELO_VISION || IA_MODELO) },
+  };
 }
 
 let preparado: { dia: string; tarea: Promise<void> } | null = null;
@@ -21,7 +28,8 @@ export function preparar(ctx: Contexto): Promise<void> {
   const dia = fechaLocal(ctx.ahora(), ctx.config.zonaHoraria);
   if (preparado?.dia !== dia) {
     const tarea = (async () => {
-      const [hay] = await ctx.db.consultar(`select to_regclass('saludsync.ordenes') as tabla`);
+      // Se consulta la tabla más nueva: si falta, el script completa lo que haga falta.
+      const [hay] = await ctx.db.consultar(`select to_regclass('turnos.vectores') as tabla`);
       if (!hay!.tabla) await ctx.db.ejecutarScript(ESQUEMA + ESQUEMA_ORDENES);
       await generarAgenda(ctx);
       await sembrarDemo(ctx);

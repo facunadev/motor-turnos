@@ -4,7 +4,7 @@ import { serve } from '@hono/node-server';
 import { getConnInfo } from '@hono/node-server/conninfo';
 import { crearDbLocal, crearDbPostgres } from '@turnos/motor';
 import { crearApp } from './app.ts';
-import { crearContexto, preparar, proveedoresDesdeEntorno } from './arranque.ts';
+import { crearContexto, preparar, opcionesDesdeEntorno } from './arranque.ts';
 
 const env = fileURLToPath(new URL('../.env', import.meta.url));
 if (existsSync(env)) process.loadEnvFile(env);
@@ -17,8 +17,8 @@ const db = DATABASE_URL ? crearDbPostgres(DATABASE_URL) : await crearDbLocal(`${
 const ctx = crearContexto(db, process.env.SECRETO ?? 'solo-para-desarrollo', URL_BASE);
 await preparar(ctx);
 
-const { chat: proveedor, vision } = proveedoresDesdeEntorno();
-const app = crearApp({ ctx, ia: { proveedor },
-  vision: { proveedor: vision }, produccion: false, ip: (c) => getConnInfo(c).remote.address ?? 'local' });
+const { ia, vision } = opcionesDesdeEntorno();
+const app = crearApp({ ctx, ia,
+  vision, produccion: false, ip: (c) => getConnInfo(c).remote.address ?? 'local' });
 serve({ fetch: app.fetch, port: Number(PORT), hostname: '127.0.0.1' });
-console.log(`API en http://localhost:${PORT} · IA: ${proveedor?.modelo ?? 'sin configurar (modo guiado)'}`);
+console.log(`API en http://localhost:${PORT} · IA: ${ia.proveedor?.modelo ?? 'sin configurar (modo guiado)'} · Embeddings: ${ia.embeddings?.modelo ?? 'sin configurar (busca por palabras)'}`);

@@ -7,12 +7,12 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { setTimeout as esperar } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { crearDbLocal, ESQUEMA, extraerDeImagen, IANoDisponible, normalizar } from '@turnos/motor';
-import { crearContexto, proveedoresDesdeEntorno } from '../servidor/arranque.ts';
+import { crearContexto, opcionesDesdeEntorno } from '../servidor/arranque.ts';
 import { Datos, INSTRUCCIONES } from '../servidor/ordenes.ts';
 
 const ruta = (r: string) => fileURLToPath(new URL(r, import.meta.url));
 if (existsSync(ruta('../.env'))) process.loadEnvFile(ruta('../.env'));
-const { vision: proveedor } = proveedoresDesdeEntorno();
+const { proveedor } = opcionesDesdeEntorno().vision;
 if (!proveedor) {
   console.error('Falta configurar IA_URL e IA_MODELO en apps/saludsync/.env');
   process.exit(1);

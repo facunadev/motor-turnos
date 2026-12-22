@@ -12,7 +12,7 @@ Es **un solo proyecto con dos partes**, y la IA vive en el motor.
 - **Lista de espera activa:** cuando alguien cancela, se avisa a varias personas y el turno es de la primera que confirma.
 - **Mensajería simulada:** los avisos se ven dentro de la app. Conectar un canal real es escribir una clase con un método.
 - **Chatbot con function calling:** la IA busca turnos y propone; reservar y cancelar lo confirma siempre la persona con un botón.
-- **RAG:** antes de responder, busca en los textos del negocio y muestra de dónde salió la respuesta.
+- **RAG:** antes de responder, busca en los textos del negocio, por palabras y por significado (embeddings), y muestra de dónde salió la respuesta.
 - **Protección y control:** quita datos personales antes de llamar al modelo, limita el uso y registra latencia y tokens.
 
 **2. SaludSync (la web médica).** Usa el motor y le agrega:
@@ -26,8 +26,8 @@ Es **un solo proyecto con dos partes**, y la IA vive en el motor.
 | Técnica | En pocas palabras | Estado |
 | --- | --- | --- |
 | Function calling | El modelo pide datos a funciones del código en lugar de inventarlos | Hecho |
-| RAG | Consulta los textos propios antes de responder | Hecho, por palabras clave |
-| Embeddings | Comparar textos por significado, no por palabras iguales | Pendiente |
+| RAG | Consulta los textos propios antes de responder | Hecho |
+| Embeddings | Comparar textos por significado, no por palabras iguales | Programado y con tests, falta medirlo con un modelo real |
 | Visión | Leer datos de una foto con un formato fijo | Hecho, falta medirlo con un modelo real |
 | IA local | El mismo código puede usar Ollama | Preparado, falta probarlo |
 | Fine-tuning | Reentrenar el modelo con ejemplos propios | No se usa |
@@ -74,6 +74,17 @@ Sin modelo configurado, el asistente funciona en **modo guiado**, por palabras c
 
 Para medir qué tan bien lee las órdenes el modelo elegido: `npm run evaluar`. Usa 20 órdenes inventadas y 5 imágenes con texto que intenta manipularlo, y deja el detalle en `apps/saludsync/evaluacion/resultados.json`.
 
+### Qué tan bien encuentra la respuesta el RAG
+
+`npm run evaluar:rag` hace 20 preguntas escritas como las haría una persona y 5 ajenas al tema.
+
+| Búsqueda | Texto correcto entre los tres primeros | Preguntas ajenas que trajeron algo |
+| --- | --- | --- |
+| Por palabras | 13 de 20 | 1 de 5 |
+| Por palabras y significado | Pendiente: necesita un modelo de embeddings | Pendiente |
+
+Por palabras falla cuando se pregunta distinto de como está escrito: "¿Aceptan débito?" no encuentra el texto que dice "tarjeta". Eso es lo que se espera mejorar con embeddings. Se activan con `IA_MODELO_EMBEDDINGS`; si el servicio falla, el sistema sigue buscando por palabras.
+
 Los tests de concurrencia son más exigentes con un PostgreSQL real: `URL_DB_TEST=postgres://... npm test`. GitHub Actions los corre así.
 
 ## Seguridad
@@ -91,6 +102,6 @@ Los tests de concurrencia son más exigentes con un PostgreSQL real: `URL_DB_TES
 
 1. En Supabase, crear un proyecto. Copiar la cadena de conexión del *pooler* en modo transacción y descargar el certificado SSL.
 2. En Netlify, importar el repositorio. `netlify.toml` ya trae la configuración.
-3. Cargar las variables `DATABASE_URL`, `DATABASE_CA` (el texto del certificado), `SECRETO`, `IA_URL`, `IA_MODELO` e `IA_CLAVE`.
+3. Cargar las variables `DATABASE_URL`, `DATABASE_CA` (el texto del certificado), `SECRETO`, `IA_URL`, `IA_MODELO`, `IA_CLAVE` y, si se usan embeddings, `IA_MODELO_EMBEDDINGS` e `IA_UMBRAL`.
 
 Las tablas y las cuentas de prueba se crean solas con el primer pedido.

@@ -7,6 +7,7 @@ import { misReservas } from '../reservas.ts';
 import type { Cupo, Franja, Persona, Reserva } from '../tipos.ts';
 import { buscarConocimiento, normalizar } from './conocimiento.ts';
 import { anonimizar } from './privacidad.ts';
+import { recuperar, type OpcionesRecuperacion } from './recuperacion.ts';
 import type { HerramientaIA, MensajeIA, ProveedorIA } from './proveedor.ts';
 import { IANoDisponible, LIMITES_IA, llamarIA, type LimitesIA } from './registro.ts';
 
@@ -27,10 +28,9 @@ export interface MensajeChat {
   creado: string;
 }
 
-export interface OpcionesAsistente {
+export interface OpcionesAsistente extends OpcionesRecuperacion {
   /** null = sin modelo configurado: responde siempre en modo guiado. */
   proveedor: ProveedorIA | null;
-  limites?: Partial<LimitesIA>;
 }
 
 const MAX_VUELTAS = 5;
@@ -131,7 +131,7 @@ export async function conversar(ctx: Contexto, opciones: OpcionesAsistente, pers
   let modo: MensajeChat['modo'] = 'ia';
   try {
     if (!opciones.proveedor) throw new IANoDisponible('Sin modelo configurado');
-    respuesta = await responderConIA(ctx, opciones.proveedor, { ...LIMITES_IA, ...opciones.limites }, persona, previos, texto);
+    respuesta = await responderConIA(ctx, opciones, opciones.proveedor, { ...LIMITES_IA, ...opciones.limites }, persona, previos, texto);
   } catch (e) {
     if (!(e instanceof IANoDisponible)) throw e;
     modo = 'guiado';
@@ -141,7 +141,7 @@ export async function conversar(ctx: Contexto, opciones: OpcionesAsistente, pers
 }
 
 async function responderConIA(
-  ctx: Contexto, proveedor: ProveedorIA, limites: LimitesIA, persona: Persona, previos: MensajeChat[], texto: string,
+  ctx: Contexto, opciones: OpcionesRecuperacion, proveedor: ProveedorIA, limites: LimitesIA, persona: Persona, previos: MensajeChat[], texto: string,
 ): Promise<{ texto: string; tarjetas: Tarjeta[] }> {
   const mensajes: MensajeIA[] = [
     { role: 'system', content: instrucciones(ctx) },
@@ -163,7 +163,7 @@ async function responderConIA(
     }
     mensajes.push(mensaje);
     for (const llamada of mensaje.tool_calls) {
-      const r = await ejecutar(ctx, persona, llamada.function.name, llamada.function.arguments);
+      const r = await ejecutar(ctx, opciones, persona, llamada.function.name, llamada.function.arguments);
       if (r.tarjeta) tarjetas.set(r.tarjeta.tipo, r.tarjeta);
       mensajes.push({ role: 'tool', tool_call_id: llamada.id, content: JSON.stringify(r.datos) });
     }
@@ -184,7 +184,7 @@ export function corregirPromesas(texto: string): string {
     : texto;
 }
 
-async function ejecutar(ctx: Contexto, persona: Persona, nombre: string, crudo: string): Promise<{ datos: object; tarjeta?: Tarjeta }> {
+async function ejecutar(ctx: Contexto, opciones: OpcionesRecuperacion, persona: Persona, nombre: string, crudo: string): Promise<{ datos: object; tarjeta?: Tarjeta }> {
   const legible = (i: string) => fechaLegible(i, ctx.config.zonaHoraria);
   try {
     // Los argumentos los escribió el modelo: se validan como cualquier entrada externa.
@@ -212,7 +212,7 @@ async function ejecutar(ctx: Contexto, persona: Persona, nombre: string, crudo: 
       }
       case 'buscar_informacion': {
         const a = Args.buscar_informacion.parse(json);
-        const docs = buscarConocimiento(ctx.config.conocimiento, a.consulta);
+        const docs = await recuperar(ctx, opciones, a.consulta);
         return {
           datos: { resultados: docs.map((d) => ({ titulo: d.titulo, texto: d.texto })) },
           tarjeta: docs.length > 0 ? { tipo: 'fuentes', fuentes: docs.map(({ id, titulo }) => ({ id, titulo })) } : undefined,

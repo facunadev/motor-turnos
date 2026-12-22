@@ -108,6 +108,16 @@ create table if not exists turnos.ia_registros (
 );
 create index if not exists ia_registros_fecha on turnos.ia_registros (negocio_id, creado);
 
+-- Embeddings de los textos propios. Se recalculan si cambia el texto o el modelo.
+create table if not exists turnos.vectores (
+  negocio_id text not null,
+  documento_id text not null,
+  modelo text not null,
+  huella text not null,
+  vector jsonb not null,
+  primary key (negocio_id, documento_id, modelo)
+);
+
 create table if not exists turnos.limites (
   clave text not null,
   ventana timestamptz not null,
@@ -123,5 +133,6 @@ alter table turnos.ofertas enable row level security;
 alter table turnos.mensajes enable row level security;
 alter table turnos.chat enable row level security;
 alter table turnos.ia_registros enable row level security;
+alter table turnos.vectores enable row level security;
 alter table turnos.limites enable row level security;
 `;

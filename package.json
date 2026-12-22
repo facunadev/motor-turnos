@@ -16,6 +16,7 @@
     "test": "node --test \"packages/**/*.test.ts\" \"apps/**/*.test.ts\"",
     "tipos": "tsc --noEmit -p .",
     "evaluar": "npm run evaluar -w @turnos/saludsync",
+    "evaluar:rag": "npm run evaluar:rag -w @turnos/saludsync",
     "ejemplo:peluqueria": "node ejemplos/peluqueria.ts"
   },
   "devDependencies": {
