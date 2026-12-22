@@ -1,14 +1,17 @@
 import type { Consulta } from './db.ts';
 import type { Contexto } from './contexto.ts';
+import { limitar } from './limites.ts';
 import type { Mensaje } from './tipos.ts';
 
 /**
- * Por dónde salen los avisos. Para usar WhatsApp, Telegram o correo real alcanza
- * con escribir otra clase con este método: el resto del motor no cambia.
+ * Por dónde salen los avisos. Hay uno por email (email.ts). Para usar WhatsApp
+ * o Telegram alcanza con escribir otro con este método: el resto del motor no cambia.
  */
 export interface Canal {
   nombre: string;
-  enviar(mensaje: { personaId: number; texto: string; enlace: string | null }): Promise<void>;
+  /** Envíos por día (UTC). Al superarlo, el aviso queda solo en la bandeja de la app. */
+  topeDiario?: number;
+  enviar(mensaje: { personaId: number; nombre: string; texto: string; enlace: string | null }): Promise<void>;
 }
 
 /** No envía nada afuera: el mensaje solo se ve en la bandeja de la app. */
@@ -23,20 +26,25 @@ export async function encolar(q: Consulta, negocioId: string, personaId: number,
 }
 
 /** Envía lo pendiente después de confirmar la transacción. Un envío fallido nunca deshace un turno. */
-export async function despachar({ db, canal, config }: Contexto): Promise<void> {
+export async function despachar(ctx: Contexto): Promise<void> {
+  const { db, canal, config } = ctx;
   const pendientes = await db.consultar(
-    `update turnos.mensajes set estado = 'enviado' where negocio_id = $1 and estado = 'pendiente'
-     returning id, persona_id, texto, enlace`,
+    `update turnos.mensajes m set estado = 'enviado' from turnos.personas p
+     where p.id = m.persona_id and m.negocio_id = $1 and m.estado = 'pendiente'
+     returning m.id, m.persona_id, p.nombre, m.texto, m.enlace`,
     [config.id],
   );
-  await Promise.all(pendientes.map(async (m) => {
+  const envio = Promise.all(pendientes.map(async (m) => {
     try {
-      await canal.enviar({ personaId: m.persona_id, texto: m.texto, enlace: m.enlace });
+      if (canal.topeDiario) await limitar(ctx, `canal:${config.id}:${canal.nombre}`, canal.topeDiario, 86_400);
+      await canal.enviar({ personaId: m.persona_id, nombre: m.nombre, texto: m.texto, enlace: m.enlace });
     } catch (e) {
       console.error(JSON.stringify({ tipo: 'mensajeria', canal: canal.nombre, mensaje: m.id, error: String(e) }));
-      await db.consultar(`update turnos.mensajes set estado = 'fallido' where id = $1`, [m.id]);
+      await db.consultar(`update turnos.mensajes set estado = 'fallido' where id = $1`, [m.id]).catch(() => {});
     }
-  }));
+  })).then(() => {});
+  if (ctx.enSegundoPlano) ctx.enSegundoPlano(envio);
+  else await envio;
 }
 
 export async function bandeja({ db, config }: Contexto, personaId: number): Promise<Mensaje[]> {

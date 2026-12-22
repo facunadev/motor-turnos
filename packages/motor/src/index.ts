@@ -7,6 +7,7 @@ export * from './agenda.ts';
 export * from './reservas.ts';
 export * from './espera.ts';
 export * from './mensajeria.ts';
+export * from './email.ts';
 export * from './personas.ts';
 export * from './administracion.ts';
 export * from './firma.ts';

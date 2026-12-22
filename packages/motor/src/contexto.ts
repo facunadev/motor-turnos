@@ -6,6 +6,8 @@ export interface Contexto {
   config: ConfigNegocio;
   db: Db;
   canal: Canal;
+  /** Recibe los envíos en curso para no demorar la respuesta. Sin esto, se los espera. */
+  enSegundoPlano?: (envio: Promise<void>) => void;
   /** Clave para firmar los enlaces de la lista de espera. */
   secreto: string;
   /** Dirección pública de la app, para armar enlaces. */

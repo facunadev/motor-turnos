@@ -12,7 +12,7 @@ Es **un solo proyecto con dos partes**, y la IA vive en el motor.
 
 - **Agenda y reservas** sin doble reserva, aunque dos personas toquen el mismo horario a la vez.
 - **Lista de espera activa:** cuando alguien cancela, se avisa a varias personas y el turno es de la primera que confirma.
-- **Mensajería simulada:** los avisos se ven dentro de la app. Conectar un canal real es escribir una clase con un método.
+- **Mensajería:** los avisos se ven dentro de la app y, si se configura, también salen por email. Conectar otro canal, como WhatsApp, es escribir un objeto con un método.
 - **Chatbot con function calling:** la IA busca turnos y propone; reservar y cancelar lo confirma siempre la persona con un botón.
 - **RAG:** antes de responder, busca en los textos del negocio, por palabras y por significado (embeddings), y muestra de dónde salió la respuesta.
 - **Usuarios y roles:** alta, modificación y baja de personas y de quienes atienden. La baja avisa si hay turnos próximos y los suspende; al reactivar, vuelven los que no pasaron.
@@ -51,7 +51,7 @@ flowchart LR
   API --> Motor["Motor de turnos"]
   Config["negocio.ts"] -.configura.-> Motor
   Motor --> BD[("PostgreSQL")]
-  Motor --> Canal["Canal de mensajes (simulado)"]
+  Motor --> Canal["Avisos: bandeja de la app y email opcional"]
   API --> Ordenes["Órdenes médicas"]
   Ordenes --> BD
   Ordenes -->|"foto"| LLM
@@ -109,5 +109,8 @@ Los tests de concurrencia son más exigentes con un PostgreSQL real: `URL_DB_TES
 1. En Supabase, crear un proyecto. Copiar la cadena de conexión del *pooler* en modo transacción y descargar el certificado SSL.
 2. En Netlify, importar el repositorio y elegir `produccion` como rama de producción. `netlify.toml` ya trae el resto. Cada publicación gasta 15 de los 300 créditos mensuales del plan gratuito, así que se trabaja en `main` y se pasa a `produccion` solo lo que se quiere publicar.
 3. Cargar las variables `DATABASE_URL`, `DATABASE_CA` (el texto del certificado), `SECRETO`, `IA_URL`, `IA_MODELO`, `IA_CLAVE` y, si se usan embeddings, `IA_MODELO_EMBEDDINGS` e `IA_UMBRAL`.
+4. Opcional, para enviar los avisos también por email: crear una cuenta en [Resend](https://resend.com) y una clave con permiso *Sending access*. Cargar `EMAIL_CLAVE` y `EMAIL_PARA`, que tiene que ser la dirección de esa cuenta mientras no haya un dominio propio verificado.
+
+Todos los emails llegan a esa única casilla y nombran al paciente en el texto: el sitio es público, no guarda direcciones y nadie puede usarlo para escribirle a un tercero. Hay un tope de 40 por día. El email sale después de responder, así que si el servicio falla o tarda, el turno queda confirmado igual y el aviso sigue en la app.
 
 Las tablas y las cuentas de prueba se crean solas con el primer pedido. Una función diaria mantiene la agenda al día y la base activa, porque Supabase pausa los proyectos gratuitos sin uso.

@@ -1,10 +1,20 @@
-import { canalSimulado, crearProveedor, crearProveedorEmbeddings, ESQUEMA, fechaLocal, generarAgenda, type Contexto, type Db, type OpcionesAsistente } from '@turnos/motor';
+import { canalSimulado, crearCanalEmail, crearProveedor, crearProveedorEmbeddings, ESQUEMA, fechaLocal, generarAgenda, type Canal, type Contexto, type Db, type OpcionesAsistente } from '@turnos/motor';
 import { saludsync } from '../negocio.ts';
 import { sembrarDemo } from './demo.ts';
 import { borrarImagenesViejas, ESQUEMA_ORDENES } from './ordenes.ts';
 
-export function crearContexto(db: Db, secreto: string, urlBase: string): Contexto {
-  return { config: saludsync, db, canal: canalSimulado, secreto, urlBase, ahora: () => new Date() };
+export function crearContexto(db: Db, secreto: string, urlBase: string, extra: Pick<Contexto, 'enSegundoPlano'> & { canal?: Canal } = {}): Contexto {
+  return { config: saludsync, db, canal: canalSimulado, secreto, urlBase, ahora: () => new Date(), ...extra };
+}
+
+/** El email es opcional: sin EMAIL_CLAVE y EMAIL_PARA, los avisos quedan solo en la app. */
+export function canalDesdeEntorno(): Canal {
+  const { EMAIL_CLAVE: clave, EMAIL_PARA: para, EMAIL_DE, EMAIL_TOPE_DIARIO } = process.env;
+  if (!clave || !para) return canalSimulado;
+  return crearCanalEmail({
+    clave, para, de: EMAIL_DE || `${saludsync.nombre} <onboarding@resend.dev>`,
+    asunto: `Aviso de ${saludsync.nombre}`, topeDiario: Number(EMAIL_TOPE_DIARIO) || 40,
+  });
 }
 
 /** IA_MODELO_VISION es opcional: sirve cuando el modelo de chat no lee imágenes. */
