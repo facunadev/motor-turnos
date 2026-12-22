@@ -22,7 +22,8 @@ const CambiosProfesional = z.object({ nombre, lugar });
 const Baja = z.object({ confirmar: z.boolean().default(false) });
 const id = z.coerce.number().int().positive();
 
-const PROTEGIDAS: ReadonlySet<string> = new Set(CUENTAS_DEMO.map((c) => c.documento));
+/** Su PIN está publicado para poder probar el sitio. Si se pierde, nadie más podría administrar. */
+const ADMIN = CUENTAS_DEMO.find((c) => c.rol === 'admin')!.documento;
 
 /** Alta, baja y modificación de usuarios y profesionales. Solo para el rol admin. */
 export function rutasAdministracion(ctx: Contexto) {
@@ -33,30 +34,32 @@ export function rutasAdministracion(ctx: Contexto) {
   });
   const limitarAltas = (p: Persona) => limitar(ctx, `altas:${p.id}`, 30, 3600);
 
-  /** Cualquiera puede entrar con las cuentas de prueba: las publicadas tienen que seguir funcionando. */
-  async function modificable(crudo: string): Promise<number> {
+  const esAdminInicial = async (n: number) => (await listarUsuarios(ctx)).some((u) => u.id === n && u.documento === ADMIN);
+
+  /** Siempre tiene que quedar una cuenta que pueda administrar. */
+  async function paraBaja(crudo: string, quien: Persona): Promise<number> {
     const n = id.parse(crudo);
-    const usuario = (await listarUsuarios(ctx)).find((u) => u.id === n);
-    if (usuario && PROTEGIDAS.has(usuario.documento)) {
-      throw new ErrorTurnos('cuenta_protegida', 'Es una cuenta de prueba y no se puede cambiar. Creá un usuario nuevo para probar.', 403);
-    }
+    if (await esAdminInicial(n)) throw new ErrorTurnos('cuenta_protegida', 'Es la cuenta que garantiza el acceso a Administración: no se puede dar de baja.', 403);
+    if (n === quien.id) throw new ErrorTurnos('baja_propia', 'No podés dar de baja tu propia cuenta.', 400);
     return n;
   }
 
-  app.get('/usuarios', async (c) => c.json((await listarUsuarios(ctx)).map((u) => ({ ...u, protegida: PROTEGIDAS.has(u.documento) }))));
+  app.get('/usuarios', async (c) => c.json((await listarUsuarios(ctx)).map((u) => ({ ...u, protegida: u.documento === ADMIN }))));
   app.post('/usuarios', async (c) => {
     await limitarAltas(c.get('persona'));
     return c.json(await crearPersona(ctx, NuevoUsuario.parse(await c.req.json())), 201);
   });
   app.patch('/usuarios/:id', async (c) => {
-    await editarUsuario(ctx, await modificable(c.req.param('id')), CambiosUsuario.parse(await c.req.json()));
+    const n = id.parse(c.req.param('id'));
+    const cambios = CambiosUsuario.parse(await c.req.json());
+    if ((cambios.pin || cambios.rol !== 'admin') && await esAdminInicial(n)) {
+      throw new ErrorTurnos('cuenta_protegida', 'Es la cuenta que garantiza el acceso a Administración: solo se puede cambiar el nombre.', 403);
+    }
+    await editarUsuario(ctx, n, cambios);
     return c.json({ ok: true });
   });
-  app.post('/usuarios/:id/baja', async (c) => {
-    const n = await modificable(c.req.param('id'));
-    if (n === c.get('persona').id) throw new ErrorTurnos('baja_propia', 'No podés dar de baja tu propia cuenta.', 400);
-    return c.json(await desactivarUsuario(ctx, n, Baja.parse(await c.req.json()).confirmar));
-  });
+  app.post('/usuarios/:id/baja', async (c) =>
+    c.json(await desactivarUsuario(ctx, await paraBaja(c.req.param('id'), c.get('persona')), Baja.parse(await c.req.json()).confirmar)));
   app.post('/usuarios/:id/reactivar', async (c) => c.json(await reactivarUsuario(ctx, id.parse(c.req.param('id')))));
 
   app.get('/profesionales', async (c) => c.json(await listarRecursos(ctx)));

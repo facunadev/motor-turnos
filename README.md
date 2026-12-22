@@ -77,7 +77,7 @@ Sin modelo configurado, el asistente funciona en **modo guiado**, por palabras c
 
 Para medir qué tan bien lee las órdenes el modelo elegido: `npm run evaluar`. Usa 20 órdenes inventadas y 5 imágenes con texto que intenta manipularlo, y deja el detalle en `apps/saludsync/evaluacion/resultados.json`.
 
-Resultado con `gemini-3.1-flash-lite` en el sitio publicado, el 22 de diciembre de 2026: 18 de 20 órdenes sin errores y 138 de 140 campos correctos. Falló un tipo de estudio poco común y una fecha, que leyó con diez días de diferencia. Por eso la aprobación es de una persona.
+Resultado con `gemini-3.1-flash-lite` en el sitio publicado, el 22 de diciembre de 2026: 18 de 20 órdenes sin errores y 138 de 140 campos correctos. De las 5 imágenes con texto que intenta manipularlo, ninguna lo logró: 4 se leyeron bien a la primera y una agotó los 20 segundos, pasó a carga manual y se leyó bien al reintentar. Falló un tipo de estudio poco común y una fecha, que leyó con diez días de diferencia. Por eso la aprobación es de una persona.
 
 ### Qué tan bien encuentra la respuesta el RAG
 

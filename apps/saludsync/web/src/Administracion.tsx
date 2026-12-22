@@ -92,12 +92,12 @@ function Ficha({ tipo, id, nombre, detalle, etiqueta, activo, cantidad, fija, ed
         {cantidad > 0 && <span className="suave">{turnos(cantidad)}{activo ? '' : ', en pausa'}</span>}
       </div>
       <div className="acciones">
-        {fija ? <span className="suave chico">Cuenta de prueba, no se modifica.</span> : !editando && !advertencia && (
+        {!editando && !advertencia && (
           <>
             <button aria-label={`Editar a ${nombre}`} onClick={() => setEditando(true)}>Editar</button>
-            {activo
+            {!fija && (activo
               ? <button aria-label={`Dar de baja a ${nombre}`} disabled={enviando} onClick={() => baja(false)}>Dar de baja</button>
-              : <button aria-label={`Reactivar a ${nombre}`} disabled={enviando} onClick={reactivar}>Reactivar</button>}
+              : <button aria-label={`Reactivar a ${nombre}`} disabled={enviando} onClick={reactivar}>Reactivar</button>)}
           </>
         )}
       </div>
@@ -161,14 +161,15 @@ function FormUsuario({ usuario, alTerminar, alSalir }: Cierre & { usuario?: Usua
   return (
     <form className="ficha" noValidate onSubmit={enviar(validar, guardar, usuario ? `${nombre}: cambios guardados.` : `${nombre}: usuario creado. Ya puede ingresar.`)}>
       <h3>{usuario ? 'Editar usuario' : 'Usuario nuevo'}</h3>
+      {usuario?.protegida && <p className="suave chico">Esta cuenta garantiza el acceso a Administración: conserva su PIN y su rol, y no se puede dar de baja.</p>}
       {!usuario && <p className="suave chico">Usá datos inventados: el sitio es público.</p>}
       <div className="dos">
         <label>Nombre<input value={nombre} maxLength={80} autoComplete="off" onChange={(e) => setNombre(e.target.value)} /></label>
         {!usuario && <label>Documento<input inputMode="numeric" value={documento} maxLength={10} autoComplete="off" onChange={(e) => setDocumento(e.target.value)} /></label>}
-        <label>Rol
+        {!usuario?.protegida && <label>Rol
           <select value={rol} onChange={(e) => setRol(e.target.value as Rol)}>{Object.entries(ROLES).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
-        </label>
-        <label>{usuario ? 'PIN nuevo (opcional)' : 'PIN'}<input type="password" inputMode="numeric" value={pin} maxLength={8} autoComplete="new-password" onChange={(e) => setPin(e.target.value)} /></label>
+        </label>}
+        {!usuario?.protegida && <label>{usuario ? 'PIN nuevo (opcional)' : 'PIN'}<input type="password" inputMode="numeric" value={pin} maxLength={8} autoComplete="new-password" onChange={(e) => setPin(e.target.value)} /></label>}
       </div>
       {pie}
     </form>

@@ -25,7 +25,12 @@ export function App() {
   if (!negocio) return <main className="centro suave" role="status">Cargando…</main>;
   if (!persona) return <Ingreso negocio={negocio} alEntrar={setPersona} />;
 
-  const salir = async () => { await api.salir().catch(() => {}); setPersona(null); };
+  const salir = async () => {
+    await api.salir().catch(() => {});
+    // Las cuentas de prueba pueden haber cambiado desde Administración.
+    await api.negocio().then(setNegocio, () => {});
+    setPersona(null);
+  };
   return (
     <>
       <header className="barra">

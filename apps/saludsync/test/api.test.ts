@@ -147,7 +147,7 @@ it('rearma el certificado aunque el panel cambie los saltos de línea', () => {
   assert.throws(() => leerCertificado('MIIB'), /DATABASE_CA/);
 });
 
-it('administración gestiona usuarios y las cuentas de prueba quedan protegidas', async () => {
+it('administración gestiona usuarios y siempre queda una cuenta que administra', async () => {
   const recepcion = await entrar('90000001', '9999');
   const admin = await entrar('90000002', '8888');
   const marta = await entrar('10000001', '1111');
@@ -172,10 +172,22 @@ it('administración gestiona usuarios y las cuentas de prueba quedan protegidas'
   assert.equal((await pedir('GET', '/reservas', { cookie: sesion })).estado, 401);
   assert.deepEqual((await pedir('POST', `/admin/usuarios/${lola.id}/reactivar`, { cookie: admin })).datos, { recuperados: 1 });
 
-  const usuarios: { id: number; protegida: boolean; pin_hash?: string }[] = (await pedir('GET', '/admin/usuarios', { cookie: admin })).datos;
+  const usuarios: { id: number; nombre: string; protegida: boolean; pin_hash?: string }[] = (await pedir('GET', '/admin/usuarios', { cookie: admin })).datos;
   assert.ok(usuarios.every((u) => !('pin_hash' in u)));
-  for (const u of usuarios.filter((x) => x.protegida)) {
-    assert.equal((await pedir('POST', `/admin/usuarios/${u.id}/baja`, { cookie: admin, cuerpo: { confirmar: true } })).datos.codigo, 'cuenta_protegida');
-    assert.equal((await pedir('PATCH', `/admin/usuarios/${u.id}`, { cookie: admin, cuerpo: { nombre: 'Otro', rol: 'cliente' } })).estado, 403);
-  }
+  // Siempre queda una cuenta que administra; las demás de prueba son usuarios comunes.
+  const protegidas = usuarios.filter((u) => u.protegida);
+  assert.equal(protegidas.length, 1);
+  const inicial = `/admin/usuarios/${protegidas[0]!.id}`;
+  const editar = async (cuerpo: object) => (await pedir('PATCH', inicial, { cookie: admin, cuerpo })).estado;
+  assert.equal((await pedir('POST', `${inicial}/baja`, { cookie: admin, cuerpo: { confirmar: true } })).datos.codigo, 'cuenta_protegida');
+  assert.equal(await editar({ nombre: 'Administración', rol: 'cliente' }), 403);
+  assert.equal(await editar({ nombre: 'Administración', rol: 'admin', pin: '1234' }), 403);
+  assert.equal(await editar({ nombre: 'Administración', rol: 'admin' }), 200);
+
+  const ofrecidas = async () => (await pedir('GET', '/negocio')).datos.cuentasDemo.map((c: { documento: string }) => c.documento);
+  assert.equal((await ofrecidas()).length, 5);
+  const idDe = (nombre: string) => usuarios.find((u) => u.nombre === nombre)!.id;
+  await pedir('POST', `/admin/usuarios/${idDe('Carla Medina')}/baja`, { cookie: admin, cuerpo: { confirmar: true } });
+  await pedir('PATCH', `/admin/usuarios/${idDe('Julián Sosa')}`, { cookie: admin, cuerpo: { nombre: 'Julián Sosa', rol: 'cliente', pin: '5555' } });
+  assert.deepEqual(await ofrecidas(), ['10000001', '90000001', '90000002']); // sin la inactiva ni la que cambió su PIN
 });

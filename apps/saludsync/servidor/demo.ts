@@ -1,4 +1,4 @@
-import { anotarse, crearPersona, type Contexto } from '@turnos/motor';
+import { anotarse, crearPersona, pinCorrecto, type Contexto } from '@turnos/motor';
 
 /** Cuentas inventadas. Se muestran en la pantalla de ingreso para que cualquiera pueda probar la app. */
 export const CUENTAS_DEMO = [
@@ -20,4 +20,23 @@ export async function sembrarDemo(ctx: Contexto): Promise<void> {
       if (c.rol === 'cliente' && c.detalle.includes('espera')) await anotarse(dentro, p.id, 'cardiologia', 'cualquiera');
     }
   });
+}
+
+// Verificar un PIN es lento a propósito: se recuerda el resultado mientras el PIN no cambie.
+const verificados = new Map<string, boolean>();
+
+/** Las cuentas que la pantalla de ingreso puede ofrecer: están activas y conservan su PIN. */
+export async function cuentasDisponibles(ctx: Contexto) {
+  const filas = await ctx.db.consultar<{ documento: string; nombre: string; pin_hash: string }>(
+    'select documento, nombre, pin_hash from turnos.personas where negocio_id = $1 and activa and documento = any($2::text[])',
+    [ctx.config.id, CUENTAS_DEMO.map((c) => c.documento)],
+  );
+  const cuentas = [];
+  for (const { documento, pin, detalle } of CUENTAS_DEMO) {
+    const fila = filas.find((f) => f.documento === documento);
+    if (!fila) continue;
+    if (!verificados.has(fila.pin_hash)) verificados.set(fila.pin_hash, await pinCorrecto(pin, fila.pin_hash));
+    if (verificados.get(fila.pin_hash)) cuentas.push({ documento, nombre: fila.nombre, pin, detalle });
+  }
+  return cuentas;
 }

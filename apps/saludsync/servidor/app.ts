@@ -9,7 +9,7 @@ import {
   ingresar, limitar, marcarLeidos, misEsperas, misReservas, reiniciarChat, reservar, salir, sumarMinutos, verificar, verOferta,
   type Contexto, type OpcionesAsistente, type Persona,
 } from '@turnos/motor';
-import { CUENTAS_DEMO } from './demo.ts';
+import { cuentasDisponibles } from './demo.ts';
 import { crearOrden, Datos, imagenDeOrden, MAX_IMAGEN, misOrdenes, ordenesPendientes, PLANES, resolverOrden } from './ordenes.ts';
 import { rutasAdministracion } from './administracion.ts';
 import { panelAgenda, panelEspera, panelIA } from './panel.ts';
@@ -82,7 +82,7 @@ export function crearApp({ ctx, ia, vision, ip, produccion }: OpcionesApp) {
     return c.json({ ok: true });
   });
 
-  app.get('/negocio', (c) => c.json({
+  app.get('/negocio', async (c) => c.json({
     nombre: ctx.config.nombre,
     zonaHoraria: ctx.config.zonaHoraria,
     servicios: ctx.config.servicios.map(({ id, nombre }) => ({ id, nombre })),
@@ -90,7 +90,7 @@ export function crearApp({ ctx, ia, vision, ip, produccion }: OpcionesApp) {
     horasMinimasCancelacion: ctx.config.reglas.horasMinimasCancelacion,
     conocimiento: ctx.config.conocimiento,
     iaActiva: ia.proveedor !== null,
-    cuentasDemo: CUENTAS_DEMO,
+    cuentasDemo: await cuentasDisponibles(ctx),
   }));
 
   app.post('/sesion', async (c) => {
