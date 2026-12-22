@@ -25,6 +25,20 @@ export function opcionesDesdeEntorno(): { ia: OpcionesAsistente; vision: Opcione
   };
 }
 
+/**
+ * Rearma el certificado de DATABASE_CA. Al pegarlo en un panel, los saltos de línea
+ * pueden quedar como espacios o como "\n" escrito, y TLS no lo aceptaría.
+ */
+export function leerCertificado(valor: string | undefined): string | undefined {
+  if (!valor?.trim()) return undefined;
+  const bloques = [...valor.matchAll(/-----BEGIN CERTIFICATE-----(.*?)-----END CERTIFICATE-----/gs)];
+  if (bloques.length === 0) throw new Error('DATABASE_CA no tiene un certificado completo, de BEGIN CERTIFICATE a END CERTIFICATE');
+  return bloques.map(([, cuerpo]) => {
+    const lineas = cuerpo!.replace(/\\[rn]|\s/g, '').match(/.{1,64}/g) ?? [];
+    return ['-----BEGIN CERTIFICATE-----', ...lineas, '-----END CERTIFICATE-----', ''].join('\n');
+  }).join('');
+}
+
 let preparado: { dia: string; tarea: Promise<void> } | null = null;
 
 /** Prepara la base y extiende la agenda una vez por día. Repetirlo no cambia nada. */

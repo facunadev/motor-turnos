@@ -3,7 +3,7 @@ import { after, before, it } from 'node:test';
 import { crearDbLocal, type Contexto, type ProveedorIA } from '@turnos/motor';
 import { crearApp } from '../servidor/app.ts';
 import { revisar } from '../servidor/ordenes.ts';
-import { crearContexto, preparar } from '../servidor/arranque.ts';
+import { crearContexto, leerCertificado, preparar } from '../servidor/arranque.ts';
 
 let ctx: Contexto;
 let respuesta = '';
@@ -135,4 +135,14 @@ it('la IA lee la orden, pero la aprueba una persona', async () => {
   }
   const svg = Buffer.from('<svg onload="alert(1)"/>').toString('base64');
   assert.equal((await subir(svg)).datos.codigo, 'imagen_invalida');
+});
+
+it('rearma el certificado aunque el panel cambie los saltos de línea', () => {
+  const pem = `-----BEGIN CERTIFICATE-----\n${'A'.repeat(64)}\n${'B'.repeat(20)}\n-----END CERTIFICATE-----\n`;
+  const dos = pem + pem;
+  for (const forma of [dos, dos.replaceAll('\n', ' '), dos.replaceAll('\n', '\\n'), dos.replaceAll('\n', '\r\n'), dos.replaceAll('\n', ''), `"${dos}"`]) {
+    assert.equal(leerCertificado(forma), dos);
+  }
+  assert.equal(leerCertificado(''), undefined);
+  assert.throws(() => leerCertificado('MIIB'), /DATABASE_CA/);
 });
