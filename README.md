@@ -1,0 +1,67 @@
+# Motor de turnos con IA
+
+Un motor de turnos que sirve para cualquier negocio, y **SaludSync**, el sitio de turnos médicos construido encima. Trabajo final del curso de Inteligencia Artificial para Programadores (UTN FRBA, Centro de e-Learning). Todas las personas, planes y turnos son inventados.
+
+## Qué hace
+
+- **Agenda y reservas** sin doble reserva, aunque dos personas toquen el mismo horario a la vez.
+- **Asistente por chat** que busca turnos y responde sobre coberturas y preparación. Propone; reservar y cancelar lo confirma siempre la persona con un botón.
+- **Lista de espera activa:** cuando alguien cancela, se avisa a varias personas y el turno es de la primera que confirma.
+- **Mensajería simulada:** los avisos se ven dentro de la app. Conectar un canal real es escribir una clase con un método.
+- **Panel del equipo** con turnos, lista de espera y uso de IA (latencia, tokens y errores).
+
+## Cómo está organizado
+
+| Carpeta | Contenido |
+| --- | --- |
+| `packages/motor` | El motor. No menciona pacientes ni médicos. |
+| `apps/saludsync` | `negocio.ts` define el rubro; además, la API, la web y la función de Netlify. |
+| `ejemplos/peluqueria.ts` | Otro rubro sobre el mismo motor, para mostrar que se reutiliza. |
+
+```mermaid
+flowchart LR
+  Web["Web (React)"] --> API["API (Hono)"]
+  API --> Motor["Motor de turnos"]
+  Config["negocio.ts"] -.configura.-> Motor
+  Motor --> BD[("PostgreSQL")]
+  Motor --> Canal["Canal de mensajes (simulado)"]
+  Motor --> Asistente["Asistente"]
+  Asistente -->|"solo lectura"| BD
+  Asistente -->|"texto anonimizado"| LLM["Modelo de IA: nube u Ollama"]
+```
+
+Para otro negocio: copiar `negocio.ts` y cambiar servicios, profesionales, horarios, reglas e información.
+
+## Probarlo
+
+Hace falta Node 22.18 o más nuevo. No hay que instalar una base: usa un PostgreSQL embebido.
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm test
+npm run ejemplo:peluqueria
+```
+
+Sin modelo configurado, el asistente funciona en **modo guiado**, por palabras clave. Para usar IA, copiar `apps/saludsync/.env.example` como `apps/saludsync/.env` y completar `IA_URL`, `IA_MODELO` e `IA_CLAVE`. Sirve cualquier servicio compatible con el formato de OpenAI, incluido Ollama.
+
+Los tests de concurrencia son más exigentes con un PostgreSQL real: `URL_DB_TEST=postgres://... npm test`. GitHub Actions los corre así.
+
+## Seguridad
+
+| Riesgo | Medida | Dónde |
+| --- | --- | --- |
+| Inyección de prompts (OWASP LLM01) | El modelo solo tiene herramientas de lectura, limitadas a la persona de la sesión. Sus argumentos se validan con Zod. | `motor/src/ia/asistente.ts` |
+| Datos personales hacia terceros | Se quitan nombre, documento, teléfono y correo antes de llamar al modelo. Lo que la persona cuente en texto libre sí se envía. | `motor/src/ia/privacidad.ts` |
+| Abuso y gasto (OWASP API4) | Límites por IP y por persona, tope diario de tokens y corte ante errores repetidos. | `motor/src/limites.ts`, `ia/registro.ts` |
+| Claves expuestas | Solo en variables de entorno; `.env` está excluido de Git. | `.gitignore`, `.env.example` |
+| Acceso a turnos ajenos (OWASP API1) | Cada consulta filtra por la sesión. Un turno ajeno responde igual que uno inexistente. | `motor/src/reservas.ts` |
+| Enlaces alterados | Firma HMAC-SHA256 con vencimiento. | `motor/src/firma.ts` |
+
+## Publicar en Netlify con Supabase
+
+1. En Supabase, crear un proyecto. Copiar la cadena de conexión del *pooler* en modo transacción y descargar el certificado SSL.
+2. En Netlify, importar el repositorio. `netlify.toml` ya trae la configuración.
+3. Cargar las variables `DATABASE_URL`, `DATABASE_CA` (el texto del certificado), `SECRETO`, `IA_URL`, `IA_MODELO` e `IA_CLAVE`.
+
+Las tablas y las cuentas de prueba se crean solas con el primer pedido.

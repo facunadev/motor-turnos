@@ -1,0 +1,24 @@
+[build]
+  command = "npm run build"
+  publish = "apps/saludsync/dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  directory = "apps/saludsync/netlify/functions"
+  node_bundler = "esbuild"
+  # Solo se usa en desarrollo: no hace falta subirla.
+  external_node_modules = ["@electric-sql/pglite"]
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
