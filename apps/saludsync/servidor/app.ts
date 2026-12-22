@@ -109,17 +109,20 @@ export function crearApp({ ctx, ia, ip, produccion }: OpcionesApp) {
     return c.json(await aceptarOferta(ctx, c.req.param('token')));
   });
 
+  async function personaActual(c: Context): Promise<Persona | null> {
+    const v = verificar<{ persona: number }>('sesion', getCookie(c, COOKIE) ?? '', ctx.secreto, ctx.ahora());
+    return v && !v.vencido ? buscarPersona(ctx, v.datos.persona) : null;
+  }
+  app.get('/sesion', async (c) => c.json(await personaActual(c)));
+
   // --- Con sesión ---
   app.use(async (c, siguiente) => {
-    const v = verificar<{ persona: number }>('sesion', getCookie(c, COOKIE) ?? '', ctx.secreto, ctx.ahora());
-    const persona = v && !v.vencido ? await buscarPersona(ctx, v.datos.persona) : null;
+    const persona = await personaActual(c);
     if (!persona) throw new ErrorTurnos('sin_sesion', 'Ingresá para continuar.', 401);
     c.set('persona', persona);
     await limitar(ctx, `uso:${persona.id}:${claveIp(c)}`, 120, 60);
     await siguiente();
   });
-
-  app.get('/sesion', (c) => c.json(c.get('persona')));
 
   app.get('/cupos', async (c) => {
     const q = Cupos.parse(c.req.query());

@@ -9,10 +9,14 @@ export const CUENTAS_DEMO = [
 ] as const;
 
 export async function sembrarDemo(ctx: Contexto): Promise<void> {
-  const [hay] = await ctx.db.consultar('select 1 from turnos.personas where negocio_id = $1 limit 1', [ctx.config.id]);
-  if (hay) return;
-  for (const c of CUENTAS_DEMO) {
-    const p = await crearPersona(ctx, c);
-    if (c.detalle.includes('espera')) await anotarse(ctx, p.id, 'cardiologia', 'cualquiera');
-  }
+  await ctx.db.transaccion(async (q) => {
+    await q('select pg_advisory_xact_lock(720415)');
+    const [hay] = await q('select 1 from turnos.personas where negocio_id = $1 limit 1', [ctx.config.id]);
+    if (hay) return;
+    const dentro: Contexto = { ...ctx, db: { ...ctx.db, consultar: q } };
+    for (const c of CUENTAS_DEMO) {
+      const p = await crearPersona(dentro, c);
+      if (c.detalle.includes('espera')) await anotarse(dentro, p.id, 'cardiologia', 'cualquiera');
+    }
+  });
 }

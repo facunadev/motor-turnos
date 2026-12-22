@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently -k -n api,web \"npm:dev:api\" \"npm:dev:web\"",
-    "dev:api": "node --watch --env-file-if-exists=.env servidor/local.ts",
+    "dev:api": "node --watch servidor/local.ts",
     "dev:web": "vite web",
     "build": "vite build web"
   },

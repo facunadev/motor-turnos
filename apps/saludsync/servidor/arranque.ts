@@ -11,17 +11,21 @@ export function proveedorDesdeEntorno(): ProveedorIA | null {
   return IA_URL && IA_MODELO ? crearProveedor({ url: IA_URL, modelo: IA_MODELO, clave: IA_CLAVE }) : null;
 }
 
-let listoPara = '';
+let preparado: { dia: string; tarea: Promise<void> } | null = null;
 
 /** Prepara la base y extiende la agenda una vez por día. Repetirlo no cambia nada. */
-export async function preparar(ctx: Contexto): Promise<void> {
-  const hoy = fechaLocal(ctx.ahora(), ctx.config.zonaHoraria);
-  if (listoPara === hoy) return;
-  if (!listoPara) {
-    const [hay] = await ctx.db.consultar(`select to_regclass('turnos.limites') as tabla`);
-    if (!hay!.tabla) await ctx.db.ejecutarScript(ESQUEMA);
+export function preparar(ctx: Contexto): Promise<void> {
+  const dia = fechaLocal(ctx.ahora(), ctx.config.zonaHoraria);
+  if (preparado?.dia !== dia) {
+    const tarea = (async () => {
+      const [hay] = await ctx.db.consultar(`select to_regclass('turnos.limites') as tabla`);
+      if (!hay!.tabla) await ctx.db.ejecutarScript(ESQUEMA);
+      await generarAgenda(ctx);
+      await sembrarDemo(ctx);
+    })();
+    preparado = { dia, tarea };
+    // Si falla (por ejemplo, la base no responde) el próximo pedido lo intenta de nuevo.
+    tarea.catch(() => { preparado = null; });
   }
-  await generarAgenda(ctx);
-  await sembrarDemo(ctx);
-  listoPara = hoy;
+  return preparado.tarea;
 }

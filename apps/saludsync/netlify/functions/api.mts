@@ -20,7 +20,12 @@ const app = crearApp({
 });
 
 export default async (pedido: Request, contexto: Context) => {
-  await preparar(ctx);
+  try {
+    await preparar(ctx);
+  } catch (e) {
+    console.error(JSON.stringify({ tipo: 'arranque', error: String(e) }));
+    return Response.json({ error: 'El servicio no está disponible. Probá de nuevo en un momento.', codigo: 'sin_base' }, { status: 503 });
+  }
   return app.fetch(pedido, { ip: contexto.ip });
 };
 

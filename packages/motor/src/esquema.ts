@@ -4,6 +4,9 @@
  * sin políticas, que niega el acceso a cualquier rol que no sea el dueño.
  */
 export const ESQUEMA = /* sql */ `
+-- Si dos procesos arrancan a la vez, el segundo espera al primero.
+select pg_advisory_xact_lock(720415);
+
 create schema if not exists turnos;
 
 create table if not exists turnos.personas (

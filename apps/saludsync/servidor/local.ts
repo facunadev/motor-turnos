@@ -1,10 +1,13 @@
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { getConnInfo } from '@hono/node-server/conninfo';
 import { crearDbLocal, crearDbPostgres } from '@turnos/motor';
 import { crearApp } from './app.ts';
 import { crearContexto, preparar, proveedorDesdeEntorno } from './arranque.ts';
+
+const env = fileURLToPath(new URL('../.env', import.meta.url));
+if (existsSync(env)) process.loadEnvFile(env);
 
 // Desarrollo: sin configurar nada usa una base embebida que se guarda en .datos/
 const carpeta = fileURLToPath(new URL('../.datos/', import.meta.url));
